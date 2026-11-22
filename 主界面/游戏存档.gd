@@ -26,6 +26,8 @@ const JING_TOU_SU_DU_DANG_WEI: Array = [0, 18, 36, 72, 180, 360, 720, 1800]
 const YU_JIN_QIANG_DU_MO_REN: int = 24
 const YU_JIN_QIANG_DU_MIN: int = 10
 const YU_JIN_QIANG_DU_MAX: int = 60
+# 恢复初始设置时需要重置的通用存档字段（公告版本、历史成就等非设置内容不在其中）
+const SHE_ZHI_ZI_DUAN: Array = ["语言", "分贝", "静音", "基础帧率", "镜头跟随速度", "余烬滤镜强度"]
 # 公告首读版本号：发版时只改这里（V3.1→V3.2 即对所有玩家强制弹一次公告）
 const DANG_QIAN_BAN_BEN: String = "V3.1"
 # 通用存档记录已读公告版本的字段名
@@ -518,6 +520,22 @@ func shua_xin_dong_hua_su_du() -> void:
 	for dong_hua in chang_jing.find_children("*", "AnimatedSprite2D", true, false):
 		if dong_hua is AnimatedSprite2D:
 			dong_hua.speed_scale = su_du
+
+# 恢复初始设置：把全部设置项写回默认值并让语言立即生效，其余字段（公告版本、历史成就等）保持不变
+func rst_she_zhi() -> bool:
+	var data = du_qu_ty()
+	var mo_ren = mo_ren_ty()
+	for zi_duan in SHE_ZHI_ZI_DUAN:
+		data[zi_duan] = mo_ren[zi_duan]
+	var cheng_gong = bao_cun_ty(data)
+	# 清空内存缓存，后续读取直接得到重置后的默认值
+	ji_chu_zhen_lv_huan_cun = -1
+	jing_tou_su_du_huan_cun = -1
+	yu_jin_qiang_du_huan_cun = -1
+	# 语言回到简体中文（zh_CN 走空 locale，避免回退到繁体）
+	_ying_yong_yu_yan(str(mo_ren["语言"]))
+	return cheng_gong
+
 # 通用存档默认字段单一来源（启动建档与公告写回重建共用）
 static func mo_ren_ty() -> Dictionary:
 	return {

@@ -1,5 +1,5 @@
 extends Node
-# 主界面设置界面：齿轮按钮、设置遮罩、目录与语言/音量/帧率/镜头/余烬五个子界面
+# 主界面设置界面：齿轮按钮、设置遮罩、目录与语言/音量/帧率/镜头/余烬五个子界面，以及恢复初始设置
 
 # 设置面板开/关（编排层据此同步复看按钮显隐）
 signal zhuang_tai_gai_bian(da: bool)
@@ -191,6 +191,7 @@ func C_she_zhi_mu_lu(win_x: float, win_y: float) -> Control:
 		["基础帧率", qie_huan_zi_jie_mian.bind(3)],
 		["镜头跟随速度", qie_huan_zi_jie_mian.bind(4)],
 		["余烬滤镜强度", qie_huan_zi_jie_mian.bind(5)],
+		["恢复初始设置", hue_fu_chu_shi],
 	], win_x, win_y)
 
 # 创建语言子界面面板：四种语言各用一条签名框条目
@@ -376,6 +377,16 @@ func she_zhi_kai_ti(control: Control) -> void:
 	var kai_ti = 提示弹幕.get_kai_ti_font()
 	if kai_ti != null:
 		control.add_theme_font_override("font", kai_ti)
+
+# 恢复初始设置：所有设置项写回默认值并重建场景，让各界面数值与语言立即刷新
+func hue_fu_chu_shi() -> void:
+	if json == null:
+		return
+	if not json.rst_she_zhi():
+		return
+	提示弹幕.wen_ben("已恢复初始设置")
+	# 语言可能从外语切回简体，Label 文本是一次性赋值，必须重建场景才能全部刷新
+	host.get_tree().reload_current_scene()
 
 # 打开或关闭设置面板（打开时总是回到三项目录）
 func dakai(da: bool) -> void:
