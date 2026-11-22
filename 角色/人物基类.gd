@@ -113,6 +113,10 @@ func play_attack(jin: bool = false) -> bool:
 	id += 1
 	if s.sprite_frames and s.sprite_frames.has_animation("attack"):
 		zhan_dou = true
+		if s.animation == "attack" and s.is_playing():
+			日志.打印("%s 攻击动画第%d/%d帧被打断重播" % [name, s.frame + 1, s.sprite_frames.get_frame_count("attack")])
+		s.stop()
+		s.frame = 0
 		s.play("attack")
 		s.speed_scale = dong_hua_su_du()
 		idle = false
