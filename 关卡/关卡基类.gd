@@ -159,36 +159,9 @@ var BOSS_scale: float = 1.5
 func shi_ting_zhong() -> bool:
 	return shi_ting_ing
 
-# 时停未结束时场景被销毁（重新挑战/离开关卡）：先结算并写档，再结束场景
+# 时停未结束时场景被销毁（重新挑战/离开关卡/关闭游戏）：放弃本次暂停，不消耗
 func _exit_tree() -> void:
-	if not shi_ting_ing:
-		return
-	if guan_ui != null and is_instance_valid(guan_ui) and guan_ui.dao_ju_yong != null:
-		guan_ui.dao_ju_yong.shi_ting_jie_suan(false)
-	else:
-		_shi_ting_jie_suan_ying_ji()
 	shi_ting_ing = false
-
-# 场景销毁时的时停兜底结算：只按真实时长判定破损并写档，不恢复表现
-func _shi_ting_jie_suan_ying_ji() -> void:
-	var json = get_node_or_null("/root/游戏存档")
-	if json == null:
-		return
-	var hao_miao: int = max(Time.get_ticks_msec() - shi_ting_qi_shi, 0)
-	var t: int = max(int(ceil(float(hao_miao) / 1000.0)), 1)
-	if randf() >= min(float(t) / 1000.0, 1.0):
-		return
-	var data = json.du_qu(json_id)
-	var wu_pin = data.get("背包", {})
-	var n: int = int(wu_pin.get("青龙圣像", 0))
-	if n <= 0:
-		return
-	wu_pin["青龙圣像"] = n - 1
-	if n - 1 <= 0:
-		wu_pin.erase("青龙圣像")
-		wu_pin["破损青龙圣像"] = int(wu_pin.get("破损青龙圣像", 0)) + 1
-	data["背包"] = wu_pin
-	json.bao_cun(json_id, data)
 
 # 生命周期函数
 func _ready() -> void:
