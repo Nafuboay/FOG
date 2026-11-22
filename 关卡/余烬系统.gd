@@ -50,6 +50,9 @@ func 建实体(ming: String, ge: Vector2i) -> bool:
 	# 放置瞬间英雄必在同格 → 先 +1 盖住英雄；离开后由 _process 回落默认层级
 	sprite.z_index = _mo_ren_z(ge) + 1
 	sprite.play(&"燃")
+	# 时停中新放置的余烬立即定格在初始状态
+	if 关卡基类.shi_ting_ing:
+		sprite.pause()
 	# 加到地图容器（Node2D），不是 Control，避免被 GUI 点击检测拦截
 	guan_qia.rong_qi.add_child(sprite)
 	放置序 += 1
@@ -66,6 +69,9 @@ func 建实体(ming: String, ge: Vector2i) -> bool:
 
 # 每帧推进：计时 / 连续缩放 / 1Hz 半径 / 层级
 func _process(delta: float) -> void:
+	# 时停期间燃烧进度与光照衰减全部冻结
+	if 关卡基类.shi_ting_ing:
+		return
 	var i: int = 实体表.size() - 1
 	while i >= 0:
 		var e: Dictionary = 实体表[i]
@@ -120,6 +126,17 @@ func guang_yuan_ming_dan(ge_ju: float, hua_bu: Transform2D) -> PackedVector4Arra
 			日志.打印("余烬光源超出槽位上限，已截断")
 			break
 	return out
+
+# 时停开始/结束：暂停或恢复全部余烬动画（燃烧计时由 _process 冻结）
+func shi_ting_zhuang_tai(b: bool) -> void:
+	for e in 实体表:
+		var node = e["节点"]
+		if is_instance_valid(node):
+			if b:
+				if node.is_playing():
+					node.pause()
+			else:
+				node.play()
 
 # 清空全部余烬（胜利/失败/重开时调用）；幂等
 func quan_bu_qing_li() -> void:

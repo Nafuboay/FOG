@@ -189,15 +189,19 @@ func get_cao_zuo_png0() -> Texture2D:
 	return cao_zuo_png0
 func get_cao_zuo_png1() -> Texture2D:
 	return cao_zuo_png1
-# 是否显示操作按钮（主城场景显示；可出售物品显示出售按钮，朱雀圣像与破损朱雀圣像显示供奉按钮）
+# 是否显示操作按钮（主城场景显示；可出售物品显示出售按钮，圣像类显示供奉按钮）
 func yao_xian_shi_cao_zuo_btn(wu_ming: String) -> bool:
-	return is_zhu and (物品信息.shi_fou_ke_chu_shou(wu_ming) or wu_ming == "朱雀圣像" or wu_ming == "破损朱雀圣像")
+	return is_zhu and (物品信息.shi_fou_ke_chu_shou(wu_ming) or _shi_sheng_xiang(wu_ming))
+
+# 是否圣像类物品（朱雀/青龙及其破损，显示供奉按钮）
+func _shi_sheng_xiang(wu_ming: String) -> bool:
+	return wu_ming in ["朱雀圣像", "破损朱雀圣像", "青龙圣像", "破损青龙圣像"]
 
 # 创建操作按钮（朱雀圣像显示供奉增殖按钮，破损朱雀圣像显示供奉修复按钮，其他物品沿用出售按钮）
 func create_cao_zuo_buttons() -> void:
 	# 当前选中物品不是朱雀圣像或破损朱雀圣像时，沿用父类出售按钮
 	var wu_ming = get_wu_ming(GZ_ing)
-	if wu_ming != "朱雀圣像" and wu_ming != "破损朱雀圣像":
+	if not _shi_sheng_xiang(wu_ming):
 		super.create_cao_zuo_buttons()
 		return
 	# 创建供奉按钮（位置沿用原第一个出售按钮位置）
@@ -277,15 +281,15 @@ func cao_zuo_3(event: InputEvent, amount: int) -> void:
 	# 执行批量出售
 	chu_shou_batch(wu_ming, shu_liang, shou_jia, BB, S_1, json, actual)
 
-# 供奉：朱雀圣像增殖 / 破损朱雀圣像修复
+# 供奉：圣像增殖 / 破损圣像修复（朱雀、青龙同一套规则）
 func gong_feng() -> void:
 	var wu_ming = get_wu_ming(GZ_ing)
-	if wu_ming == "朱雀圣像":
+	if wu_ming == "朱雀圣像" or wu_ming == "青龙圣像":
 		gong_feng_zeng_zhi()
-	elif wu_ming == "破损朱雀圣像":
+	elif wu_ming == "破损朱雀圣像" or wu_ming == "破损青龙圣像":
 		gong_feng_xiu_fu()
 
-# 朱雀圣像数量上限（等于英雄等级，等级缺失或非法时按1）
+# 圣像数量上限（等于英雄等级，等级缺失或非法时按1）
 func get_zhu_que_max(data = null) -> int:
 	var d: Dictionary = data if data != null else {}
 	if d.is_empty():
@@ -295,11 +299,29 @@ func get_zhu_que_max(data = null) -> int:
 		d = json.du_qu(json.id)
 	return int(max(int(d.get("等级", 1)), 1))
 
-# 供奉增殖：消耗1个金条，朱雀圣像数量+1，数量上限为英雄等级
+# 上限提示文案（朱雀/青龙各一条）
+func _shang_xian_wen_an(wu_ming: String) -> String:
+	if wu_ming == "青龙圣像":
+		return tr("青龙圣像已达上限（英雄等级%d）！")
+	return tr("朱雀圣像已达上限（英雄等级%d）！")
+
+# 供奉成功文案（朱雀/青龙各一条）
+func _gong_feng_wen_an(wu_ming: String) -> String:
+	if wu_ming == "青龙圣像":
+		return tr("供奉成功，获得1个【青龙圣像】！")
+	return tr("供奉成功，获得1个【朱雀圣像】！")
+
+# 修复成功文案（朱雀/青龙各一条）
+func _xiu_fu_wen_an(zheng_ming: String) -> String:
+	if zheng_ming == "青龙圣像":
+		return tr("供奉成功，【破损青龙圣像】修复为【青龙圣像】！")
+	return tr("供奉成功，【破损朱雀圣像】修复为【朱雀圣像】！")
+
+# 供奉增殖：消耗1个金条，当前圣像数量+1，数量上限为英雄等级
 func gong_feng_zeng_zhi() -> void:
-	# 当前选中物品必须是朱雀圣像
+	# 当前选中物品必须是朱雀圣像或青龙圣像
 	var wu_ming = get_wu_ming(GZ_ing)
-	if wu_ming != "朱雀圣像":
+	if wu_ming != "朱雀圣像" and wu_ming != "青龙圣像":
 		return
 	# 获取存档节点
 	var json = get_node("/root/游戏存档") if has_node("/root/游戏存档") else null
@@ -309,11 +331,11 @@ func gong_feng_zeng_zhi() -> void:
 	var data = json.du_qu(json.id)
 	var BB = data.get("背包", {})
 	# 当前数量与上限（上限=英雄等级）
-	var zhu_n = int(BB.get("朱雀圣像", 0))
+	var sheng_n = int(BB.get(wu_ming, 0))
 	var max_n = get_zhu_que_max(data)
 	# 已达上限：不消耗金条
-	if zhu_n >= max_n:
-		提示弹幕.wen_ben(tr("朱雀圣像已达上限（英雄等级%d）！") % max_n, 0)
+	if sheng_n >= max_n:
+		提示弹幕.wen_ben(_shang_xian_wen_an(wu_ming) % max_n, 0)
 		return
 	# 校验金条数量，不足则供奉失败
 	var jin_n = int(BB.get("金条", 0))
@@ -324,8 +346,8 @@ func gong_feng_zeng_zhi() -> void:
 	BB["金条"] = jin_n - 1
 	if int(BB["金条"]) <= 0:
 		BB.erase("金条")
-	# 增加1个朱雀圣像
-	BB["朱雀圣像"] = zhu_n + 1
+	# 增加1个圣像
+	BB[wu_ming] = sheng_n + 1
 	# 保存存档
 	data["背包"] = BB
 	json.bao_cun(json.id, data)
@@ -333,13 +355,21 @@ func gong_feng_zeng_zhi() -> void:
 	wu_pin_ing = BB
 	xian_shi_wu_pin(BB)
 	# 显示成功弹幕
-	提示弹幕.wen_ben(tr("供奉成功，获得1个【朱雀圣像】！"), 0)
+	提示弹幕.wen_ben(_gong_feng_wen_an(wu_ming), 0)
 
-# 供奉修复：消耗1个金条，将1个破损朱雀圣像修复为1个朱雀圣像
+# 供奉修复：消耗1个金条，将1个破损圣像修复为1个圣像
 func gong_feng_xiu_fu() -> void:
-	# 当前选中物品必须是破损朱雀圣像
+	# 当前选中物品必须是破损朱雀圣像或破损青龙圣像
 	var wu_ming = get_wu_ming(GZ_ing)
-	if wu_ming != "破损朱雀圣像":
+	var po_ming = ""
+	var zheng_ming = ""
+	if wu_ming == "破损朱雀圣像":
+		po_ming = "破损朱雀圣像"
+		zheng_ming = "朱雀圣像"
+	elif wu_ming == "破损青龙圣像":
+		po_ming = "破损青龙圣像"
+		zheng_ming = "青龙圣像"
+	else:
 		return
 	# 获取存档节点
 	var json = get_node("/root/游戏存档") if has_node("/root/游戏存档") else null
@@ -348,8 +378,8 @@ func gong_feng_xiu_fu() -> void:
 	# 读取当前存档数据
 	var data = json.du_qu(json.id)
 	var BB = data.get("背包", {})
-	# 校验破损朱雀圣像数量
-	var po_n = int(BB.get("破损朱雀圣像", 0))
+	# 校验破损圣像数量
+	var po_n = int(BB.get(po_ming, 0))
 	if po_n <= 0:
 		提示弹幕.wen_ben("出BUG了，快去找虹！", 0)
 		return
@@ -362,12 +392,12 @@ func gong_feng_xiu_fu() -> void:
 	BB["金条"] = jin_n - 1
 	if int(BB["金条"]) <= 0:
 		BB.erase("金条")
-	# 消耗1个破损朱雀圣像
-	BB["破损朱雀圣像"] = po_n - 1
-	if int(BB["破损朱雀圣像"]) <= 0:
-		BB.erase("破损朱雀圣像")
-	# 增加1个朱雀圣像
-	BB["朱雀圣像"] = int(BB.get("朱雀圣像", 0)) + 1
+	# 消耗1个破损圣像
+	BB[po_ming] = po_n - 1
+	if int(BB[po_ming]) <= 0:
+		BB.erase(po_ming)
+	# 增加1个圣像
+	BB[zheng_ming] = int(BB.get(zheng_ming, 0)) + 1
 	# 保存存档
 	data["背包"] = BB
 	json.bao_cun(json.id, data)
@@ -375,9 +405,9 @@ func gong_feng_xiu_fu() -> void:
 	wu_pin_ing = BB
 	xian_shi_wu_pin(BB)
 	# 显示成功弹幕
-	提示弹幕.wen_ben("供奉成功，【破损朱雀圣像】修复为【朱雀圣像】！", 0)
-	# 破损朱雀圣像已用完时关闭信息面板
-	if not BB.has("破损朱雀圣像"):
+	提示弹幕.wen_ben(_xiu_fu_wen_an(zheng_ming), 0)
+	# 破损圣像已用完时关闭信息面板
+	if not BB.has(po_ming):
 		GZ_ing = -1
 		for ge in GZ:
 			ge.texture = GZ_png1

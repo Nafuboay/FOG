@@ -19,6 +19,8 @@ var zhan_dou_ming: float = 1.0
 var zhan_dou_ing: bool = false
 # 战斗开始时间（毫秒）
 var zhan_dou_time: int = 0
+# 战斗场次编号（只用于判断技能协程是否跨战斗，不参与计时/日志）
+var zhan_dou_hui_hua: int = 0
 # 战败状态
 var zhan_bai: bool = false
 # 当前战斗的怪物节点
@@ -56,6 +58,23 @@ func _ready() -> void:
 	xue_tiao_qi = 血条飘字_SCRIPT.new(guan_qia, self)
 	# 创建死亡处理器（人物/怪物死亡与胜利结算逻辑在死亡处理.gd）
 	si_wang = 死亡处理_SCRIPT.new(guan_qia, self)
+
+# 时停中挂起的等待：时停期间不计入时长，取消后继续走完剩余时间
+func shi_ting_deng_dai(t: float) -> void:
+	if t <= 0.0:
+		return
+	var jie_shu: int = Time.get_ticks_msec() + int(t * 1000.0)
+	while is_inside_tree():
+		var xian_zai: int = Time.get_ticks_msec()
+		if xian_zai >= jie_shu:
+			return
+		var duan: float = min(0.05, float(jie_shu - xian_zai) / 1000.0)
+		var qi: int = Time.get_ticks_msec()
+		await get_tree().create_timer(duan).timeout
+		if not is_inside_tree():
+			return
+		if 关卡基类.shi_ting_ing:
+			jie_shu += Time.get_ticks_msec() - qi
 
 # 常规伤害
 # is_zhen_shang=true时使用灰色真伤飘字（荆棘反伤、流血等无视防御的伤害）
@@ -350,6 +369,8 @@ func attack_1() -> void:
 	helo.attack_xin_hao.connect(helo_shang_hai_0)
 	# 先记录战斗开始时间并打印（首次攻击信号在play_attack内同步发出，回合开始的生命打印依赖此时间戳）
 	zhan_dou_time = Time.get_ticks_msec()
+	# 场次编号递增：技能协程用它判断是否已跨入新战斗（时停不计时，不能借时间戳判定）
+	zhan_dou_hui_hua += 1
 	日志.打印("战斗开始")
 	helo.play_attack()
 	guai_wu_ing.play_attack()
@@ -361,7 +382,7 @@ func helo_shang_hai_0() -> void:
 	var helo_attack_n: int = guan_qia.helo.attack_n
 	var time_interval: float = 0.2 / helo_attack_n
 	for i in range(helo_attack_n):
-		await get_tree().create_timer(time_interval).timeout
+		await shi_ting_deng_dai(time_interval)
 		# 场景已切换/释放中时终止协程
 		if not is_inside_tree():
 			return
@@ -374,7 +395,7 @@ func helo_shang_hai_0() -> void:
 			if guai_wu_ing != null and is_instance_valid(guai_wu_ing):
 				# 计算剩余攻击需要的时间，等待最后一次攻击完成后再触发怪物攻击
 				var yan_chi = time_interval * (helo_attack_n - i - 1)
-				await get_tree().create_timer(yan_chi).timeout
+				await shi_ting_deng_dai(yan_chi)
 				# 场景已切换/释放中时不再触发怪物攻击
 				if not is_inside_tree():
 					return
@@ -450,7 +471,7 @@ func helo_shang_hai_1(ji_shu: int, xi_shu: float) -> void:
 
 # 计算怪物对人物的伤害
 func guai_wu_shang_hai_0(yan_chi: float = 0.2) -> void:
-	await get_tree().create_timer(yan_chi).timeout
+	await shi_ting_deng_dai(yan_chi)
 	# 场景已切换/释放中时终止协程
 	if not is_inside_tree():
 		return
@@ -514,7 +535,7 @@ func guai_wu_shang_hai_1(ji_shu: int) -> void:
 		if not is_inside_tree():
 			return
 		# 人物未死亡，延迟0.4秒后尝试使用恢复符
-		await get_tree().create_timer(0.4).timeout
+		await shi_ting_deng_dai(0.4)
 		# 检查战斗是否还在进行中
 		if zhan_dou_ing:
 			guan_qia.guan_ui.dao_ju_yong.hui_fu_fu()
@@ -555,7 +576,7 @@ func zhan_dou_hui() -> void:
 		chao_xiang(false, false, true)
 		if che_tui_ing and helo_hui > che_tui_hui:
 			# 1秒后执行撤退
-			await get_tree().create_timer(1.0).timeout
+			await shi_ting_deng_dai(1.0)
 			# 场景已切换/释放中时不再执行撤退
 			if not is_inside_tree():
 				return

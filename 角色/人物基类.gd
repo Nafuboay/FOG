@@ -134,10 +134,10 @@ func attack_end() -> void:
 		else:
 			play_idle()
 
-# 撤退
+# 撤退：攻击动画结束 1 秒后继续下一轮（时停期间不计时）
 func che_tui() -> void:
 	var current_id: int = id
-	await get_tree().create_timer(1).timeout
+	await _shi_ting_deng_dai_1miao()
 	if current_id != id:
 		return
 	if end:
@@ -146,3 +146,13 @@ func che_tui() -> void:
 		play_idle()
 	elif attack:
 		play_attack()
+
+# 等待 1 秒；时停期间挂起，不推进攻击循环
+func _shi_ting_deng_dai_1miao() -> void:
+	var sheng: float = 1.0
+	while sheng > 0.0:
+		await get_tree().create_timer(0.02).timeout
+		if not is_inside_tree():
+			return
+		if not 关卡基类.shi_ting_ing:
+			sheng -= 0.02

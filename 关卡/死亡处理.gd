@@ -71,7 +71,7 @@ func guai_wu_die() -> void:
 	# 移除怪物节点
 	if zhan_dou.guai_wu_ing != null and is_instance_valid(zhan_dou.guai_wu_ing):
 		zhan_dou.guai_wu_ing.queue_free()
-		await zhan_dou.get_tree().create_timer(0.05).timeout
+		await zhan_dou.shi_ting_deng_dai(0.05)
 	# 移除格子怪物数据
 	GZ[die_y][die_x]["guai_wu"] = false
 	# 如果是BOSS，同步属性到其他3个格子，然后清除BOSS标记

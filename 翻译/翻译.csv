@@ -245,7 +245,7 @@ A16富豪,,A16 Fortune,A16富豪,A16富豪
 不够好运，强化失败！,,Bad luck. Enhancement failed!,不夠好運，強化失敗！,運が悪く、強化失敗！
 "花精灵·沙华：""治愈术！""",,"Flower Sprite · Shahua: ""Healing spell!""",花精靈·沙華：「治癒術！」,花の精霊・沙華：「治癒術！」
 "花精灵·沙华：""我可以为你疗伤。""",,"Flower Sprite · Shahua: ""I can heal you.""",花精靈·沙華：「我可以為你療傷。」,花の精霊・沙華：「傷を癒してあげる。」
-需要钥匙才能继续开启宝箱！,,A key is required to open the chest!,需要鑰匙才能繼續開啟寶箱！,宝箱を開けるには鍵が必要です！
+需要携带钥匙才能继续开启宝箱！,,Carry a key to open the chest!,需要攜帶鑰匙才能繼續開啟寶箱！,鍵を携帯しないと宝箱を開けられません！
 你遇上BUG了，快去通知作者！,,You've hit a BUG. Notify the author!,你遇上BUG了，快去通知作者！,バグに遭遇しました。作者に知らせて！
 不够好运，没能获得宝物！,,Bad luck. No treasure obtained!,不夠好運，沒能獲得寶物！,運が悪く、宝物を得られませんでした！
 周围已经没有未探明的区域！,,No unexplored area nearby!,周圍已經沒有未探明的區域！,周囲に未探索のエリアはありません！
@@ -372,3 +372,13 @@ A16富豪,,A16 Fortune,A16富豪,A16富豪
 "请认真查看，以免游戏中遇到障碍，可于%d秒后关闭。",,Please read carefully to avoid any trouble in game. You can close this in %d seconds.,請認真查看，以免遊戲中遇到障礙，可於%d秒後關閉。,ゲーム内で困らないよう、よく確認してください。%d秒後に閉じられます。
 恢复初始设置,,Restore Default Settings,恢復初始設定,初期設定に戻す
 已恢复初始设置,,Settings restored to defaults,已恢復初始設定,初期設定に戻しました
+青龙圣像,,Azure Dragon Statue,青龍聖像,青龍の聖像
+破损青龙圣像,,Broken Azure Dragon Statue,破損青龍聖像,破損した青龍の聖像
+青龙圣像已达上限（英雄等级%d）！,,Azure Dragon Statue at limit (Hero Lv.%d)!,青龍聖像已達上限（英雄等級%d）！,青龍の聖像が上限に達しました（英雄レベル%d）！
+供奉成功，获得1个【青龙圣像】！,,"Offering succeeded! Gained 1 [Azure Dragon Statue]!",供奉成功，獲得1個【青龍聖像】！,奉納成功！【青龍の聖像】を1個獲得！
+"供奉成功，【破损青龙圣像】修复为【青龙圣像】！",,"Offering succeeded! [Broken Azure Dragon Statue] restored to [Azure Dragon Statue]!",供奉成功，【破損青龍聖像】修復為【青龍聖像】！,奉納成功！【破損した青龍の聖像】が【青龍の聖像】に修復されました！
+时间停止了！,,Time has stopped!,時間停止了！,時が止まった！
+时停%d秒，时间恢复流动。,,Time resumed after %d s.,時停%d秒，時間恢復流動。,時が再び動き出した（%d秒間停止）。
+时停%d秒，青龙圣像破损了！,,"Time resumed after %d s. The Azure Dragon Statue broke!",時停%d秒，青龍聖像破損了！,%d秒間停止し、青龍の聖像は壊れた！
+时停，启用时间越长消耗概率越高,,"Time stop; the longer it stays active, the higher the break chance.",時停，啟用時間越長消耗機率越高,時停。有効時間が長いほど消耗確率が高くなる。
+青龙圣像\n这需要修复。,,Azure Dragon Statue\nNeeds repair.,青龍聖像\n這需要修復。,青龍の聖像\n修復が必要。

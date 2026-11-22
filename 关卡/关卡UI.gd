@@ -270,6 +270,8 @@ func dao_ju_upd() -> void:
 	var hui_fu_xy = Vector2(-1, -1)
 	# 记录玄武盾符位置用于显示启用标记
 	var xuan_wu_xy = Vector2(-1, -1)
+	# 记录青龙圣像位置用于显示启用中标记
+	var qing_long_xy = Vector2(-1, -1)
 	for wu_ming in dao_ju_list:
 		if wu_pin.has(wu_ming):
 			var n = int(wu_pin[wu_ming])
@@ -328,6 +330,14 @@ func dao_ju_upd() -> void:
 								dao_ju_yong.use_zhu_que_sheng_xiang()
 								get_viewport().gui_release_focus()
 						)
+					# 为青龙圣像添加点击事件（关卡内点击启用/取消时停）
+					if wu_ming == "青龙圣像":
+						qing_long_xy = Vector2(p_x+idx*p_2, p_y)
+						wu_pin_tu.gui_input.connect(func(event):
+							if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+								dao_ju_yong.use_qing_long_sheng_xiang()
+								get_viewport().gui_release_focus()
+						)
 					# 为余烬添加点击事件（在英雄所在格放置照明）
 					if 余烬档位.shi_yu_jin(wu_ming):
 						wu_pin_tu.gui_input.connect(func(event, ming=wu_ming):
@@ -370,6 +380,16 @@ func dao_ju_upd() -> void:
 		# 取消启用中遮盖
 		xuan_wu_ing.mouse_filter = TextureRect.MOUSE_FILTER_IGNORE
 		dao_ju.add_child(xuan_wu_ing)
+	# 显示青龙圣像「启用中」标记（时停期间）
+	if 关卡基类.shi_ting_ing and qing_long_xy.x >= 0:
+		var qing_long_ing = TextureRect.new()
+		qing_long_ing.texture = load("res://关卡/信息/启用中.png")
+		qing_long_ing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		qing_long_ing.size = Vector2(p_1, p_1)
+		qing_long_ing.position = qing_long_xy
+		qing_long_ing.z_index = 1001
+		qing_long_ing.mouse_filter = TextureRect.MOUSE_FILTER_IGNORE
+		dao_ju.add_child(qing_long_ing)
 	# 设置可见性
 	dao_ju.visible = idx > 0
 
@@ -380,6 +400,14 @@ func on_again() -> void:
 
 # 撤退按钮点击事件
 func on_che_tui() -> void:
+	# 时停中只登记撤退意图，不推进撤退流程；取消时停后从头完整执行
+	if 关卡基类.shi_ting_ing:
+		if not guan_qia.zhan_dou.zhan_dou_ing or guan_qia.zhan_dou.che_tui_ing:
+			return
+		guan_qia.shi_ting_che_tui_dai = true
+		che_tui.texture = che_tui_2
+		get_viewport().gui_release_focus()
+		return
 	if guan_qia.zhan_dou.che_tui_ing:
 		return
 	guan_qia.zhan_dou.che_tui_ing = true

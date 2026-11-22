@@ -256,3 +256,122 @@ func use_zhu_que_sheng_xiang() -> void:
 		提示弹幕.wen_ben(tr("使用【朱雀圣像】恢复%d生命，朱雀圣像破损了！") % hui_fu, 0)
 	else:
 		提示弹幕.wen_ben(tr("使用【朱雀圣像】恢复%d生命！") % hui_fu, 0)
+# ---- 青龙圣像（时停） ----
+# 卡关内时停：点击启用后冻结角色/怪物/NPC 动画、飘字、提示字幕、战斗进程、
+#   余烬燃烧与光照衰减、撤退流程与镜头跟随；缩放、拖动、右键、使用与切换道具照常。
+#   点格子不产生移动与翻格，键盘移动不响应；探测器照常翻开。
+#   结算：t=ceil(实际秒数)、最少1秒，破损概率=min(t/1000,1)，一个暂停区间只判定一次。
+# 时停启用时刻（真实时间毫秒）记录在关卡节点上，便于场景销毁时兜底结算
+var _shi_ting_dong_hua: Array = []
+
+# 青龙圣像点击入口：未启用则启用时停，启用中则结算并取消
+func use_qing_long_sheng_xiang() -> void:
+	if 关卡基类.shi_ting_ing:
+		shi_ting_jie_suan()
+	else:
+		shi_ting_kai_shi()
+
+# 启用时停：校验数量后冻结全部时间进程
+func shi_ting_kai_shi() -> void:
+	if 关卡基类.shi_ting_ing:
+		return
+	if guan_qia.helo == null or not is_instance_valid(guan_qia.helo):
+		return
+	var json = guan_qia.get_node_or_null("/root/游戏存档")
+	if json == null:
+		return
+	var data = json.du_qu(guan_qia.json_id)
+	var wu_pin = data.get("背包", {})
+	if int(wu_pin.get("青龙圣像", 0)) <= 0:
+		guan_qia.guan_ui.dao_ju_upd()
+		return
+	关卡基类.shi_ting_ing = true
+	guan_qia.shi_ting_qi_shi = Time.get_ticks_msec()
+	# 定格角色、怪物与 NPC 动画
+	_shi_ting_dong_hua.clear()
+	for s in _qu_zhu_jiao_dong_hua():
+		if is_instance_valid(s) and s.is_playing():
+			s.pause()
+			_shi_ting_dong_hua.append(s)
+	# 冻结余烬计时与动画
+	if guan_qia.yu_jin != null:
+		guan_qia.yu_jin.shi_ting_zhuang_tai(true)
+	# 冻结飘字与镜头跟随
+	zhan_dou.xue_tiao_qi.shi_ting_zhuang_tai(true)
+	var pc = guan_qia.get_node_or_null("PC输入")
+	if pc != null and pc.has_method("shi_ting_zhuang_tai"):
+		pc.shi_ting_zhuang_tai(true)
+	提示弹幕.wen_ben(tr("时间停止了！"), 0)
+	guan_qia.guan_ui.dao_ju_upd()
+
+# 暂停区间结束：按真实时长结算消耗，并恢复全部时间进程
+# ti_shi=false 用于场景销毁前结算（不再弹提示）
+func shi_ting_jie_suan(ti_shi: bool = true) -> void:
+	if not 关卡基类.shi_ting_ing:
+		return
+	var hao_miao: int = max(Time.get_ticks_msec() - guan_qia.shi_ting_qi_shi, 0)
+	# 暂停时长 t：向上取整，最少 1 秒
+	var t: int = max(int(ceil(float(hao_miao) / 1000.0)), 1)
+	var po_sun = false
+	if randf() < min(float(t) / 1000.0, 1.0):
+		po_sun = _shi_ting_kou_chu()
+	# 先解除时停，再恢复各时间进程
+	关卡基类.shi_ting_ing = false
+	if ti_shi:
+		# 补回战斗日志时间，避免恢复后秒数跳变
+		zhan_dou.zhan_dou_time += hao_miao
+		for s in _shi_ting_dong_hua:
+			if is_instance_valid(s):
+				s.play()
+		_shi_ting_dong_hua.clear()
+		if guan_qia.yu_jin != null:
+			guan_qia.yu_jin.shi_ting_zhuang_tai(false)
+		zhan_dou.xue_tiao_qi.shi_ting_zhuang_tai(false)
+
+		var pc = guan_qia.get_node_or_null("PC输入")
+		if pc != null and pc.has_method("shi_ting_zhuang_tai"):
+			pc.shi_ting_zhuang_tai(false)
+		guan_qia.guan_ui.dao_ju_upd()
+		if po_sun:
+			提示弹幕.wen_ben(tr("时停%d秒，青龙圣像破损了！") % t, 0)
+		else:
+			提示弹幕.wen_ben(tr("时停%d秒，时间恢复流动。") % t, 0)
+		# 时停中登记的撤退意图：取消后从头完整走撤退流程
+		if guan_qia.shi_ting_che_tui_dai:
+			guan_qia.shi_ting_che_tui_dai = false
+			guan_qia.guan_ui.on_che_tui()
+
+# 结算破损：扣 1 个青龙圣像，数量归零时生成 1 个破损青龙圣像
+func _shi_ting_kou_chu() -> bool:
+	var json = guan_qia.get_node_or_null("/root/游戏存档")
+	if json == null:
+		return false
+	var data = json.du_qu(guan_qia.json_id)
+	var wu_pin = data.get("背包", {})
+	var n: int = int(wu_pin.get("青龙圣像", 0))
+	if n <= 0:
+		return false
+	wu_pin["青龙圣像"] = n - 1
+	if n - 1 <= 0:
+		wu_pin.erase("青龙圣像")
+		wu_pin["破损青龙圣像"] = int(wu_pin.get("破损青龙圣像", 0)) + 1
+	data["背包"] = wu_pin
+	return json.bao_cun(guan_qia.json_id, data)
+
+# 收集角色/怪物/NPC 内的动画节点（余烬动画由余烬系统自行定格）
+func _qu_zhu_jiao_dong_hua() -> Array:
+	var list: Array = []
+	if guan_qia.helo != null and is_instance_valid(guan_qia.helo):
+		_shou_ji_gu_dong_hua(guan_qia.helo, list)
+	for g in guan_qia.guai_wu:
+		if g != null and is_instance_valid(g):
+			_shou_ji_gu_dong_hua(g, list)
+	if guan_qia.NPC_jie_dian != null and is_instance_valid(guan_qia.NPC_jie_dian):
+		_shou_ji_gu_dong_hua(guan_qia.NPC_jie_dian, list)
+	return list
+
+func _shou_ji_gu_dong_hua(node: Node, out: Array) -> void:
+	if node is AnimatedSprite2D:
+		out.append(node)
+	for c in node.get_children():
+		_shou_ji_gu_dong_hua(c, out)

@@ -32,6 +32,8 @@ var xue_tiao_4: TextureRect
 var xue_tiao_5: AtlasTexture
 # 飘字数字图片数组（0-9怪物对人物伤害、10-19恢复、20-29人物对怪物伤害、30-39真伤）
 var piao_zi_s: Array[Texture2D] = []
+# 飘字动画列表（时停时统一定格，取消后继续）
+var piao_zi_tween: Array = []
 
 # 初始化：传入关卡节点和战斗系统
 func _init(gq: Node2D, zd: Node) -> void:
@@ -206,3 +208,20 @@ func piao_zi(x: int, y: int, zhi: int, is_hui_fu: bool, is_helo: bool, is_zhen_s
 		tween.tween_property(tu_pian,"position:y",tu_pian.position.y-300,2.5)
 		tween.parallel().tween_property(tu_pian, "modulate:a", 0.0, 2.5)
 		tween.tween_callback(tu_pian.queue_free)
+		_piao_zi_tween_ji_lu(tween)
+
+# 登记飘字动画；时停中新建的飘字立即定格在原位
+func _piao_zi_tween_ji_lu(tween: Tween) -> void:
+	piao_zi_tween.append(tween)
+	tween.finished.connect(func(): piao_zi_tween.erase(tween))
+	if 关卡基类.shi_ting_ing:
+		tween.pause()
+
+# 时停开始/结束：暂停或恢复全部飘字动画
+func shi_ting_zhuang_tai(b: bool) -> void:
+	for t in piao_zi_tween:
+		if t != null and t.is_valid():
+			if b:
+				t.pause()
+			else:
+				t.play()

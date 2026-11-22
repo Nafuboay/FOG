@@ -44,6 +44,10 @@ func _input(event: InputEvent) -> void:
 	if guan_ui.YL != null and guan_ui.YL.is_VOL:
 		_zhan_dou_ting_zhi_tuo_dong()
 		return
+	# 时停中：保留缩放、任意位置拖动、右键与撤退快捷键；点格子与键盘移动不产生动作
+	if 关卡基类.shi_ting_ing:
+		_shi_ting_shu_ru(event)
+		return
 	# 获取战斗状态标志
 	var zhan_dou_ing = zhan_dou.zhan_dou_ing
 	var che_tui_ing = zhan_dou.che_tui_ing
@@ -125,6 +129,33 @@ func _input(event: InputEvent) -> void:
 			var click_x = int(GZ_xy.x)
 			var click_y = int(GZ_xy.y)
 			RMB(click_x, click_y)
+
+# 时停期间的输入：缩放/拖动/右键照常，左键点格不移动不翻格，键盘移动不响应
+func _shi_ting_shu_ru(event: InputEvent) -> void:
+	# 撤退快捷键：只登记撤退意图（诛邪模式无撤退）
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		if not guan_qia.has_method("_zhu_xie_win"):
+			guan_qia.guan_ui.on_che_tui()
+		return
+	# 其余键位不响应
+	if event is InputEventKey:
+		return
+	# 右键：查看信息/标记/取消标记
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		var mouse_xy = guan_qia.get_local_mouse_position()
+		var GZ_xy = win_xy_GZ(mouse_xy)
+		RMB(int(GZ_xy.x), int(GZ_xy.y))
+		return
+	# 滚轮缩放与左键拖动（含从格子起拖；单击不产生任何动作）
+	_zhan_dou_hua_mian_kong_zhi(event)
+
+# 时停开始/结束时暂停或恢复镜头跟随动画
+func shi_ting_zhuang_tai(b: bool) -> void:
+	if current_tween != null and current_tween.is_valid():
+		if b:
+			current_tween.pause()
+		else:
+			current_tween.play()
 
 # 战斗中画面控制：滚轮缩放 + 任意非 UI 区域左键拖动
 func _zhan_dou_hua_mian_kong_zhi(event: InputEvent) -> void:
@@ -554,16 +585,19 @@ func kai_qi_BX(x: int, y: int) -> void:
 	var kao_ci = GZ1.get("BX_n", 0)
 	# 判断是否是首次开启
 	var is_first = kao_ci == 0
-	# 如果不是首次开启，需要消耗钥匙
+	# 如果不是首次开启，需要消耗已携带的钥匙
 	if not is_first:
-		# 检查是否有钥匙
+		# 检查是否携带了可用的钥匙
 		if not 掉落物.you_yao_shi(guan_qia):
-			提示弹幕.wen_ben("需要钥匙才能继续开启宝箱！", 0)
+			提示弹幕.wen_ben("需要携带钥匙才能继续开启宝箱！", 0)
 			return
 		# 消耗钥匙
 		if not 掉落物.add_yao_shi(guan_qia):
 			提示弹幕.wen_ben("你遇上BUG了，快去通知作者！", 0)
 			return
+		# 刷新道具栏（钥匙数量可能减少至0）
+		if guan_qia.guan_ui != null:
+			guan_qia.guan_ui.dao_ju_upd()
 	# 计算掉落物品
 	var diao_luo_ing = 掉落物.diao_luo_wu_2(guan_qia, BX_id, is_first)
 	# 在背包中显示掉落的物品

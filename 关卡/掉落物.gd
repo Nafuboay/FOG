@@ -234,7 +234,7 @@ static func diao_luo_wu_2(guan_qia, BX_id: String, is_first: bool) -> Dictionary
 	# 返回本次掉落的物品字典
 	return diao_luo_n
 
-# 检查是否有钥匙
+# 检查是否有可用的钥匙（背包里有，且已放入关卡携带栏，含默认携带）
 static func you_yao_shi(guan_qia) -> bool:
 	# 获取存档节点（静态函数中使用Engine获取主循环，通过root检查节点）
 	var main_loop = Engine.get_main_loop()
@@ -247,7 +247,10 @@ static func you_yao_shi(guan_qia) -> bool:
 	# 获取背包物品（使用BB避免遮蔽wu_pin常量）
 	var BB = data.get("背包", {})
 	# 检查钥匙数量
-	return BB.has("钥匙") and int(BB.get("钥匙", 0)) > 0
+	if not BB.has("钥匙") or int(BB.get("钥匙", 0)) <= 0:
+		return false
+	# 必须已携带（未主动配置时为默认携带，最多10种）
+	return json.get_dao_ju_xz().has("钥匙")
 
 # 消耗钥匙
 static func add_yao_shi(guan_qia) -> bool:
