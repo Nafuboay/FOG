@@ -109,6 +109,8 @@ func yan_se_ma_to_color(ma: String) -> Color:
 
 # 初始化按钮图片
 func _ready() -> void:
+	# 预加载内置字体，避免首次打开界面时解析字形造成卡顿
+	提示弹幕.get_kai_ti_font()
 	# 加载按钮普通状态图片
 	an_niu_normal = load("res://主界面/图片/游戏开始1.png")
 	# 加载按钮悬停状态图片

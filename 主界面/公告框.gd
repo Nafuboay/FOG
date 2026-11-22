@@ -42,7 +42,7 @@ var _zhua_dy: float = 0.0
 var _ji_shi_qi_dian: int = 0
 var _shou_du: bool = false
 var _ji_shi_zhong: bool = false
-var _kai_ti_font: FontFile = null
+var _kai_ti_font: Font = null
 
 # 当前语言代码（简体中文走空 locale，统一识别为 zh_CN）
 static func dang_qian_yu_yan() -> String:

@@ -2,8 +2,8 @@ class_name 提示弹幕 extends Control
 static var instance: 提示弹幕
 # 存储当前显示的所有提示
 var ti_shi: Array[Label] = []
-# 缓存的楷体字体
-static var _kai_ti_font: FontFile = null
+# 缓存的正文字体
+static var _kai_ti_font: Font = null
 # 上一条弹幕显示的时间（用于控制弹幕间隔）
 var time_1: float = 0.0
 # 当前弹幕间隔时间
@@ -107,23 +107,61 @@ func _zhi_zuo_label(s: String, font_size: int, zi_se: Color, bian_se: Color, bia
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	return label
 
-# 获取楷体字体
-static func get_kai_ti_font() -> FontFile:
+# 内置完整版中文字体（Noto Sans CJK，SIL OFL 1.1）：简/繁/英走 SC，日文走 JP
+const Zi_ti_lu_jing: String = "res://字体/"
+const Zi_ti_jian: String = "NotoSansSC-VF.ttf"
+const Zi_ti_ri: String = "NotoSansJP-VF.ttf"
+# 可变字体字重轴 "wght" 的整数标签；Godot 的 variation_opentype 只认整数标签，写字符串 "wght" 不生效
+const ZI_ZHONG_TAG: int = 2003265652
+# 常态加粗字重（100 Thin ~ 900 Black）
+const ZI_ZHONG: float = 700.0
+
+# 获取正文字体（沿用原入口名）：内置字体优先，读不到才回退系统楷体
+static func get_kai_ti_font() -> Font:
 	# 如果缓存中有，直接返回
 	if _kai_ti_font != null:
 		return _kai_ti_font
-	# 获取楷体字体路径
+	var wen_jian: String = Zi_ti_ri if TranslationServer.get_locale().begins_with("ja") else Zi_ti_jian
+	_kai_ti_font = _jia_zai_zi_ti(wen_jian)
+	if _kai_ti_font != null and wen_jian != Zi_ti_jian:
+		_kai_ti_font = _zhui_jia_hui_tui(_kai_ti_font)
+	if _kai_ti_font == null:
+		_kai_ti_font = _du_xi_tong_kai_ti()
+	if _kai_ti_font == null:
+		push_warning("内置字体缺失：" + Zi_ti_lu_jing + wen_jian)
+	return _kai_ti_font
+
+# 按语言加载内置分版字体；可变字体默认实例是 Thin(100)
+static func _jia_zai_zi_ti(wen_jian: String) -> Font:
+	var lu_jing: String = Zi_ti_lu_jing + wen_jian
+	if not ResourceLoader.exists(lu_jing):
+		return null
+	var yuan = load(lu_jing)
+	if not yuan is Font:
+		return null
+	var zi_ti = FontVariation.new()
+	zi_ti.base_font = yuan
+	zi_ti.variation_opentype = {ZI_ZHONG_TAG: ZI_ZHONG}
+	return zi_ti
+
+# 日文分版缺简体字时补 SC 回退
+static func _zhui_jia_hui_tui(zi_ti: Font) -> Font:
+	var hui_tui = _jia_zai_zi_ti(Zi_ti_jian)
+	if hui_tui != null and hui_tui != zi_ti:
+		zi_ti.fallbacks = [hui_tui]
+	return zi_ti
+
+# 仅开发期兜底：系统楷体（发行包内禁止依赖）
+static func _du_xi_tong_kai_ti() -> Font:
 	var font_path = OS.get_system_font_path("KaiTi")
 	if font_path and not font_path.is_empty():
-		# 读取字体文件
 		var file = FileAccess.open(font_path, FileAccess.READ)
 		if file != null:
 			var font_data = file.get_buffer(file.get_length())
 			file.close()
-			# 创建FontFile并缓存
-			_kai_ti_font = FontFile.new()
-			_kai_ti_font.data = font_data
-			return _kai_ti_font
+			var zi_ti = FontFile.new()
+			zi_ti.data = font_data
+			return zi_ti
 	return null
 
 # 设置Label使用楷体字体（加粗）
