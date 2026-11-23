@@ -330,9 +330,9 @@ func create_cao_zuo_buttons() -> void:
 			chuang_jian_zhong_xin_wen_ben(btn, action_text, font_file)
 
 # 在按钮图形中心补写动作文本（不拦截点击）
-func chuang_jian_zhong_xin_wen_ben(btn: TextureRect, wen_ben: String, font_file) -> void:
+func chuang_jian_zhong_xin_wen_ben(btn: TextureRect, nei_rong: String, font_file) -> void:
 	var lbl = Label.new()
-	lbl.text = wen_ben
+	lbl.text = nei_rong
 	lbl.add_theme_color_override("font_color", Color.BLACK)
 	lbl.add_theme_font_size_override("font_size", 24)
 	if font_file != null:

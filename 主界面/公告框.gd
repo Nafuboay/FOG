@@ -19,6 +19,8 @@ const Yu_yan_lie_biao: Array = ["zh_CN", "en", "zh_TW", "ja"]
 const Zi_hao_biao_ti: int = 32
 const Zi_hao_biao_ti_hang_ju: int = 18
 const Zi_hao_zheng_wen: int = 18
+const Zi_hao_er_ji: int = 24      # 【】二级标题（比正文大）
+const Zi_hao_san_ji: int = 20     # 「数字.」三级标题（比正文略大）
 const Hang_ju_xi_shu: float = 0.4
 const Ju_li_biao_ti_qian: float = 16.0
 const Ju_li_biao_ti_hou: float = 6.0
@@ -202,19 +204,19 @@ func _gou_jian_zheng_wen(biao_ti: String, kuai: Array) -> void:
 			lbl.size = Vector2(Nei_rong_chi_cun.x, h)
 			y += h
 		elif wen.begins_with("【"):
-			# 二级标题：居中，与正文同字号
+			# 二级标题：居中，字号略大于正文
 			y += Ju_li_biao_ti_qian
-			var lbl = C_wen_ben(wen, Zi_hao_zheng_wen, Nei_rong_chi_cun.x, HORIZONTAL_ALIGNMENT_CENTER)
+			var lbl = C_wen_ben(wen, Zi_hao_er_ji, Nei_rong_chi_cun.x, HORIZONTAL_ALIGNMENT_CENTER)
 			lbl.position = Vector2(0, y)
-			var h = ce_gao(lbl, Zi_hao_zheng_wen, int(Zi_hao_zheng_wen * Hang_ju_xi_shu))
+			var h = ce_gao(lbl, Zi_hao_er_ji, int(Zi_hao_er_ji * Hang_ju_xi_shu))
 			lbl.size = Vector2(Nei_rong_chi_cun.x, h)
 			y += h + Ju_li_biao_ti_hou
 		elif _shi_shu_zi_biao_ti(wen):
-			# 三级标题：数字. 开头，统一顶格
+			# 三级标题：数字. 开头，统一顶格，字号略大于正文
 			y += Ju_li_shu_zi_qian
-			var lbl = C_wen_ben(wen, Zi_hao_zheng_wen, Nei_rong_chi_cun.x, HORIZONTAL_ALIGNMENT_LEFT)
+			var lbl = C_wen_ben(wen, Zi_hao_san_ji, Nei_rong_chi_cun.x, HORIZONTAL_ALIGNMENT_LEFT)
 			lbl.position = Vector2(0, y)
-			var h = ce_gao(lbl, Zi_hao_zheng_wen, int(Zi_hao_zheng_wen * Hang_ju_xi_shu))
+			var h = ce_gao(lbl, Zi_hao_san_ji, int(Zi_hao_san_ji * Hang_ju_xi_shu))
 			lbl.size = Vector2(Nei_rong_chi_cun.x, h)
 			y += h + Ju_li_shu_zi_hou
 		else:

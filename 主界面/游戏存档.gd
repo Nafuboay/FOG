@@ -29,7 +29,7 @@ const YU_JIN_QIANG_DU_MAX: int = 60
 # 恢复初始设置时需要重置的通用存档字段（公告版本、历史成就等非设置内容不在其中）
 const SHE_ZHI_ZI_DUAN: Array = ["语言", "分贝", "静音", "基础帧率", "镜头跟随速度", "余烬滤镜强度"]
 # 公告首读版本号：发版时只改这里
-const DANG_QIAN_BAN_BEN: String = "V3.1"
+const DANG_QIAN_BAN_BEN: String = "V3.2"
 # 通用存档记录已读公告版本的字段名
 const BAN_BEN_ZI_DUAN: String = "版本"
 # 存档玩法模式标识字段名（与关卡用的"模式"字段 0主线/1诛邪/2支线互不复用）

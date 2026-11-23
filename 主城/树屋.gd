@@ -17,6 +17,7 @@ var ach_lq: Array = [] # 当前存档已领取的成就序号清单
 var fan_ye_tsk = null # 任务翻页系统
 var fan_ye_ach = null # 成就翻页系统
 var ach_data: Array = 成就配置.quan_bu() # 成就配置（唯一来源见 全局/成就配置.gd）
+var chan_tui_cun: int = -1 # 通用存档时之蝉蜕当前持有量（-1=本次流程尚未读取）
 # 支线任务金条奖励表（支线1~30关，对应总任务31~60）
 # 1~6关各3根；7~23关各4根；24~28关各32根；29关12根；30关100根
 const ZX_JIN_TIAO: Array = [3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,32,32,32,32,32,12,100]
@@ -282,6 +283,13 @@ func has_item(item_name: String) -> bool:
 	var bag = data.get("背包", {})
 	return bag.has(item_name) and int(bag.get(item_name, 0)) > 0
 
+# 读取通用存档中的时之蝉蜕当前持有量（跨15档共享、只读；读不到按0）
+func _du_chan_tui() -> int:
+	var json_1 = get_node_or_null("/root/游戏存档")
+	if json_1 == null:
+		return 0
+	return int(json_1.get_chan_tui_chi_you())
+
 # 检查指定成就的达成条件（不看领取状态）
 func chk_ach(idx: int) -> bool:
 	if idx < 0 or idx >= ach_data.size():
@@ -301,6 +309,11 @@ func chk_ach(idx: int) -> bool:
 	elif type_1 == 3:
 		# 条件类型3：银币持有量检测（实时读取当前存档银币，未领取前花掉则回到未完成）
 		return get_yin_bi() >= int(value)
+	elif type_1 == 成就配置.TIAO_JIAN_TY_CHI_YOU:
+		# 条件类型4：通用存档时之蝉蜕当前持有量（拆解下降会让未领取条目回到未完成）
+		if chan_tui_cun < 0:
+			chan_tui_cun = _du_chan_tui()
+		return chan_tui_cun >= int(value)
 	return false
 
 # 获取成就状态：0=已完成未领取，1=已领取，2=未完成
@@ -310,6 +323,26 @@ func ach_zhuang_tai(idx: int) -> int:
 	if chk_ach(idx):
 		return 0
 	return 2
+
+# 成就名称显示：听蝉人系列拆「可翻译前缀 + 不翻译罗马数字」，其余沿用整体译文
+func _ming_wen(config: Dictionary) -> String:
+	var qian = str(config.get("ming_qian", ""))
+	if qian.is_empty():
+		return tr(str(config["ming"]))
+	return tr(qian) + str(config.get("ming_hou", ""))
+
+# 条件文案显示：带 %d 的模板用 zhi 填充，其余原样翻译
+func _miao_shu_wen(config: Dictionary) -> String:
+	var wen = tr(str(config["miao_shu"]))
+	if wen.contains("%d"):
+		return wen % int(config["zhi"])
+	return wen
+
+# 听蝉人奖励数量文案：仅≥10000按当前语言单位缩写（中文1万/英文10K），其余显示完整数字
+func _jiang_li_shu_wen_ben(shu_liang: int) -> String:
+	if shu_liang >= 10000:
+		return 排版工具.shu_zi_suo_xie(shu_liang)
+	return str(shu_liang)
 
 # 创建单个成就项（idx=成就下标，hang=本页行号，state=成就状态，fu_hao=富豪模式版式）
 func C_ach(idx: int, hang: int, state: int, fu_hao: bool = false) -> Control:
@@ -322,11 +355,10 @@ func C_ach(idx: int, hang: int, state: int, fu_hao: bool = false) -> Control:
 	# 每页6行按容器高度均分；富豪模式为顶部提示行让位，行距略收紧
 	ach_3.position = Vector2(0, 30 + hang*73) if fu_hao else Vector2(0, 6 + hang*79)
 	# 获取成就配置数据
-	var ach_name = config["ming"]
-	var tu_biao = config["tu_biao"]       # 图标名（救世主Ⅰ/Ⅱ共用"救世主"图标）
+	var tu_biao = config["tu_biao"]       # 图标标识（如救世主1/救世主2/听蝉人01）
 	var wu_pin = config["wu_pin"]         # 奖励物品名（空串=无物质奖励）
 	var shu_liang = int(config["shu_liang"])  # 奖励数量
-	var miao_shu = config["miao_shu"]     # 条件描述
+	var tiao_jian_lx = int(config["tiao_jian"])  # 条件类型（4=通用存档持有量，奖励数量仅≥10000缩写）
 	var ying_xiong = config["ying_xiong"] # 英雄绑定（空串=不绑定）
 	# 创建成就背景（使用签名框背景）
 	var ach_bg = TextureRect.new()
@@ -335,37 +367,46 @@ func C_ach(idx: int, hang: int, state: int, fu_hao: bool = false) -> Control:
 	ach_bg.size = Vector2(280, 64)
 	ach_3.add_child(ach_bg)
 	# 创建成就图标（已领取用1图，其余用0图）
-	# 富豪系列素材命名为「状态+图标名」（0A7/1A7），其余成就为「图标名+状态」（救世主0/救世主1）
+	# 富豪系列素材命名为「状态+图标名」（0A7/1A7），其余成就为「图标名+状态」（救世主10/救世主11）
 	var ach_icon = TextureRect.new()
 	var zt_1 = "1" if state == 1 else "0"
 	if tu_biao.begins_with("A"):
 		ach_icon.texture = load("res://主城/图片/" + zt_1 + tu_biao + ".png")
 	else:
 		ach_icon.texture = load("res://主城/图片/" + tu_biao + zt_1 + ".png")
+	if ach_icon.texture == null:
+		var tu_wen_jian = zt_1 + tu_biao if tu_biao.begins_with("A") else tu_biao + zt_1
+		日志.打印("成就图标缺失：" + tu_wen_jian + ".png（" + str(config["xu_hao"]) + "）")
 	ach_3.add_child(ach_icon)
 	# 创建成就文本标签
 	var lbl = Label.new()
 	lbl.name = "成就文本"
 	lbl.size = Vector2(200,64)
-	lbl.position = Vector2(80,0)
+	lbl.position = Vector2(68,0)
+	# 内置字体字宽变大后，单行/两行都在卡片内水平+垂直居中，超宽时自动换行
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var kai_ti = 提示弹幕.get_kai_ti_font()
 	if kai_ti != null:
 		lbl.add_theme_font_override("font", kai_ti)
+	lbl.add_theme_font_size_override("font_size", 14)
 	if state == 1:
-		lbl.text = tr("\n已获得成就【%s】") % tr(ach_name)
+		lbl.text = String(tr("\n已获得成就【%s】") % _ming_wen(config)).trim_prefix("\n")
 		lbl.add_theme_color_override("font_color", Color("000000"))
 	else:
 		# 未完成或可领取状态：显示完成条件和奖励；无物质奖励时展示解锁英雄
 		if 成就配置.you_wu_zhi_jiang_li(config):
 			if wu_pin == "银币":
 				# 银币奖励直接写数量
-				lbl.text = tr("\n%s\n奖励：%s银币") % [tr(miao_shu), 排版工具.shu_zi_suo_xie(shu_liang)]
+				lbl.text = String(tr("\n%s\n奖励：%s银币") % [_miao_shu_wen(config), 排版工具.shu_zi_suo_xie(shu_liang)]).trim_prefix("\n")
 			else:
-				lbl.text = tr("\n%s\n奖励：%s×%s") % [tr(miao_shu), tr(wu_pin), 排版工具.shu_zi_suo_xie(shu_liang)]
+				var shu_wen = _jiang_li_shu_wen_ben(shu_liang) if tiao_jian_lx == 成就配置.TIAO_JIAN_TY_CHI_YOU else 排版工具.shu_zi_suo_xie(shu_liang)
+				lbl.text = String(tr("\n%s\n奖励：%s×%s") % [_miao_shu_wen(config), tr(wu_pin), shu_wen]).trim_prefix("\n")
 		elif not str(ying_xiong).is_empty():
-			lbl.text = "\n" + tr(miao_shu) + "\n" + tr("解锁英雄【%s】") % tr(ying_xiong)
+			lbl.text = _miao_shu_wen(config) + "\n" + tr("解锁英雄【%s】") % tr(ying_xiong)
 		else:
-			lbl.text = tr("\n%s") % tr(miao_shu)
+			lbl.text = String(tr("\n%s") % _miao_shu_wen(config)).trim_prefix("\n")
 		if state == 0: # 可领取状态：绿色文本
 			lbl.add_theme_color_override("font_color", Color("00ff00"))
 		else: # 未完成状态：黑色文本
@@ -400,6 +441,9 @@ func get_ach_R(idx: int) -> void:
 	if 游戏存档.mo_shi_biao_zhi_of(data) == 游戏存档.MO_SHI_FU_HAO:
 		日志.打印("富豪模式拒绝领取成就：" + xu_hao + " 槽位=" + str(json_1.id))
 		return
+	# 领取前按最新持有量重新判定（仅听蝉人类需要，避免给既有成就增加多余读档）
+	if int(config["tiao_jian"]) == 成就配置.TIAO_JIAN_TY_CHI_YOU:
+		chan_tui_cun = _du_chan_tui()
 	# 检查是否可领取（未完成不可领、已获得不可再领）
 	if ach_zhuang_tai(idx) != 0:
 		return
@@ -422,22 +466,23 @@ func get_ach_R(idx: int) -> void:
 				bag[hua_ming[i]] = int(bag.get(hua_ming[i], 0)) + hua_n[i]
 				parts.append("%s×%d" % [tr(hua_ming[i]), hua_n[i]])
 		data["背包"] = bag
-		tip_text = tr("恭喜获得成就【%s】！\n获得%s！") % [tr(ach_name), "、".join(parts)]
+		tip_text = tr("恭喜获得成就【%s】！\n获得%s！") % [_ming_wen(config), "、".join(parts)]
 	elif 成就配置.you_wu_zhi_jiang_li(config):
 		if wu_pin == "银币":
 			# 银币类成就奖励：直接写入存档银币字段，不进入背包
 			data["银币"] = int(data.get("银币", 0)) + shu_liang
-			tip_text = tr("恭喜获得成就【%s】！\n奖励%s银币！") % [tr(ach_name), 排版工具.shu_zi_suo_xie(shu_liang)]
+			tip_text = tr("恭喜获得成就【%s】！\n奖励%s银币！") % [_ming_wen(config), 排版工具.shu_zi_suo_xie(shu_liang)]
 		else:
 			# 普通成就：直接发放指定物品
 			bag[wu_pin] = int(bag.get(wu_pin, 0)) + shu_liang
 			data["背包"] = bag
-			tip_text = tr("恭喜获得成就【%s】！\n奖励%s×%s！") % [tr(ach_name), tr(wu_pin), 排版工具.shu_zi_suo_xie(shu_liang)]
+			var shu_wen = _jiang_li_shu_wen_ben(shu_liang) if int(config["tiao_jian"]) == 成就配置.TIAO_JIAN_TY_CHI_YOU else 排版工具.shu_zi_suo_xie(shu_liang)
+			tip_text = tr("恭喜获得成就【%s】！\n奖励%s×%s！") % [_ming_wen(config), tr(wu_pin), shu_wen]
 	elif not ying_xiong.is_empty():
 		# 无物质奖励：只解锁英雄，不写背包/银币
-		tip_text = tr("恭喜获得成就【%s】！") % tr(ach_name) + "\n" + tr("解锁英雄【%s】！") % tr(ying_xiong)
+		tip_text = tr("恭喜获得成就【%s】！") % _ming_wen(config) + "\n" + tr("解锁英雄【%s】！") % tr(ying_xiong)
 	else:
-		tip_text = tr("恭喜获得成就【%s】！") % tr(ach_name)
+		tip_text = tr("恭喜获得成就【%s】！") % _ming_wen(config)
 	# 提交前构造新清单，避免重复点击或状态滞后产生重复序号
 	var xin_lq: Array = ach_lq.duplicate()
 	if not xin_lq.has(xu_hao):
@@ -497,6 +542,8 @@ func upd_ach() -> void:
 			ach.add_child(ach_bu_ke)
 			ach_1.append(ach_bu_ke)
 		return
+	# 标准模式：本次刷新只读一次通用存档的时之蝉蜕持有量，供全部听蝉人条目共用
+	chan_tui_cun = _du_chan_tui()
 	# 排序依据：[状态, 序号数值, 成就下标]
 	# 状态分组：已完成未领取(0) → 已完成已领取(1) → 未完成(2)，组内按序号升序
 	var lie_biao: Array = []

@@ -393,3 +393,5 @@ A16富豪,,A16 Fortune,A16富豪,A16富豪
 拆解失败，请重试,,Dismantling failed. Please try again.,拆解失敗，請重試,分解に失敗しました。もう一度お試しください。
 获得【时之蝉蜕】×1,,Gained [Cicada Shell of Time] ×1,獲得【時之蟬蛻】×1,【時の蝉の抜け殻】を1個獲得
 拆解【时之蝉蜕】×1，获得【黄金沙漏】×36,,Dismantled [Cicada Shell of Time] ×1, gained [Golden Hourglass] ×36,拆解【時之蟬蛻】×1，獲得【黃金沙漏】×36,【時の蝉の抜け殻】×1を分解し、【黄金の砂時計】×36を獲得
+听蝉人,,Cicada Listener,聽蟬人,蝉聴き
+拥有【时之蝉蜕】×%d,,Own the [Cicada Shell of Time] ×%d,擁有【時之蟬蛻】×%d,【時の蝉の抜け殻】×%dを所持

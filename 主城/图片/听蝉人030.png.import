@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d16nfmxmvee7f"
-path="res://.godot/imported/救世主1.png-a162cfd5887c13271df666e77106f434.ctex"
+uid="uid://d11bsujhpb37h"
+path="res://.godot/imported/听蝉人030.png-c970889df33f43c3f4f0fa6a230c95e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://主城/图片/救世主1.png"
-dest_files=["res://.godot/imported/救世主1.png-a162cfd5887c13271df666e77106f434.ctex"]
+source_file="res://主城/图片/听蝉人030.png"
+dest_files=["res://.godot/imported/听蝉人030.png-c970889df33f43c3f4f0fa6a230c95e5.ctex"]
 
 [params]
 
