@@ -28,7 +28,7 @@ const YU_JIN_QIANG_DU_MIN: int = 10
 const YU_JIN_QIANG_DU_MAX: int = 60
 # 恢复初始设置时需要重置的通用存档字段（公告版本、历史成就等非设置内容不在其中）
 const SHE_ZHI_ZI_DUAN: Array = ["语言", "分贝", "静音", "基础帧率", "镜头跟随速度", "余烬滤镜强度"]
-# 公告首读版本号：发版时只改这里（V3.1→V3.2 即对所有玩家强制弹一次公告）
+# 公告首读版本号：发版时只改这里
 const DANG_QIAN_BAN_BEN: String = "V3.1"
 # 通用存档记录已读公告版本的字段名
 const BAN_BEN_ZI_DUAN: String = "版本"
@@ -536,6 +536,70 @@ func rst_she_zhi() -> bool:
 	_ying_yong_yu_yan(str(mo_ren["语言"]))
 	return cheng_gong
 
+# 通用背包字段名（通用物品统一存放于此，跨15个存档共享）
+const TY_BB_ZI_DUAN: String = "通用背包"
+# 时之蝉蜕在通用背包中的键名
+const CHAN_TUI_ZI_DUAN: String = "时之蝉蜕"
+# 时之蝉蜕累计已领取个数（只增不减）
+const CHAN_TUI_HUO_QU: String = "时之蝉蜕获取量"
+
+# 通用存档整数归一化：数字取整，纯数字字符串转整数，其余0
+func _gui_yi_chan_tui(zhi) -> int:
+	if zhi is int or zhi is float:
+		return maxi(0, int(floor(float(zhi))))
+	if zhi is String and zhi.is_valid_int():
+		return maxi(0, int(zhi))
+	return 0
+
+# 读取通用背包中的时之蝉蜕持有数（缺失/非法按0）
+func get_chan_tui_chi_you() -> int:
+	var bb = du_qu_ty().get(TY_BB_ZI_DUAN, {})
+	if not (bb is Dictionary):
+		return 0
+	return _gui_yi_chan_tui(bb.get(CHAN_TUI_ZI_DUAN, 0))
+
+# 读取时之蝉蜕累计领取数（缺失/非法按0）
+func get_chan_tui_huo_qu() -> int:
+	return _gui_yi_chan_tui(du_qu_ty().get(CHAN_TUI_HUO_QU, 0))
+
+# 读取累计游玩秒数（"游玩时间(秒)"，缺失/非法按0）
+func get_wan_shua_miao() -> int:
+	return _gui_yi_chan_tui(du_qu_ty().get("游玩时间(秒)", 0))
+
+# 领取1个时之蝉蜕：持有+1、获取量+1，一次写回通用存档
+func chan_tui_ling_qu() -> bool:
+	var data = du_qu_ty()
+	var bb = data.get(TY_BB_ZI_DUAN, {})
+	if not (bb is Dictionary):
+		bb = {}
+	bb[CHAN_TUI_ZI_DUAN] = _gui_yi_chan_tui(bb.get(CHAN_TUI_ZI_DUAN, 0)) + 1
+	data[TY_BB_ZI_DUAN] = bb
+	data[CHAN_TUI_HUO_QU] = get_chan_tui_huo_qu() + 1
+	return bao_cun_ty(data)
+
+# 拆解消耗1个时之蝉蜕：持有-1（不足返回false，不写档）
+func chan_tui_chai_jie() -> bool:
+	var data = du_qu_ty()
+	var bb = data.get(TY_BB_ZI_DUAN, {})
+	if not (bb is Dictionary):
+		return false
+	var n = _gui_yi_chan_tui(bb.get(CHAN_TUI_ZI_DUAN, 0))
+	if n < 1:
+		return false
+	bb[CHAN_TUI_ZI_DUAN] = n - 1
+	data[TY_BB_ZI_DUAN] = bb
+	return bao_cun_ty(data)
+
+# 拆解失败回滚：通用背包持有+1
+func chan_tui_hui_bu() -> bool:
+	var data = du_qu_ty()
+	var bb = data.get(TY_BB_ZI_DUAN, {})
+	if not (bb is Dictionary):
+		bb = {}
+	bb[CHAN_TUI_ZI_DUAN] = _gui_yi_chan_tui(bb.get(CHAN_TUI_ZI_DUAN, 0)) + 1
+	data[TY_BB_ZI_DUAN] = bb
+	return bao_cun_ty(data)
+
 # 通用存档默认字段单一来源（启动建档与公告写回重建共用）
 static func mo_ren_ty() -> Dictionary:
 	return {
@@ -546,6 +610,8 @@ static func mo_ren_ty() -> Dictionary:
 		"基础帧率": ZHEN_LV_MO_REN,
 		"镜头跟随速度": JING_TOU_SU_DU_MO_REN,
 		"余烬滤镜强度": YU_JIN_QIANG_DU_MO_REN,
+		"通用背包": {},
+		"时之蝉蜕获取量": 0,
 	}
 
 # 读取通用存档记录的公告已读版本（缺失/非字符串/为空一律返回空串）

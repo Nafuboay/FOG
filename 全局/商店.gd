@@ -27,9 +27,9 @@ func _ready() -> void:
 	is_shop = true
 	# 加载商店特有资源
 	wen_ben_png = load("res://全局/图片/商店文本.png")
-	# 加载购买按钮图片（操作按钮图片）
-	cao_zuo_png0 = load("res://全局/图片/购买0.png")
-	cao_zuo_png1 = load("res://全局/图片/购买1.png")
+	# 加载购买按钮图片（统一使用按钮0/按钮1，中心文字另用Label补写）
+	cao_zuo_png0 = load("res://全局/图片/按钮0.png")
+	cao_zuo_png1 = load("res://全局/图片/按钮1.png")
 	# 创建界面背景和文字（调用父类通用方法）
 	Bg(wen_ben_png)
 
@@ -145,6 +145,10 @@ func get_cao_zuo_texts() -> Array:
 # 获取购买按钮amount参数（重写基类：1=一件，10=十件，-1=10%银币）
 func get_cao_zuo_amounts() -> Array:
 	return [1, 10, -1]
+
+# 购买按钮中心文本（新素材图中心无字，由Label补写）
+func get_cao_zuo_action_text() -> String:
+	return tr("购买")
 
 # 购买按钮点击处理
 # amount为购买模式：1=一件，10=十件，-1=花费10%银币购买最大数量

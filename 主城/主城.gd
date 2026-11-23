@@ -30,6 +30,18 @@ var QH: Control = null
 @onready var npc2: Node2D = $强化NPC
 # 音量调节引用
 var VOL: Control = null
+# 树上只留一个蝉蜕位置（可领取多个时重复点击同一个，点一次领一个）
+const CHAN_TUI_XIAN_SHI_SHANG_XIAN: int = 1
+# 树上蝉蜕位置（50×50显示、64×64热区，避开树屋按钮 734–982 × 200–448）
+const CHAN_TUI_WEI_ZHI: Array = [
+	Vector2(1000, 100),
+]
+# 树上蝉蜕节点（外层64×64热区，内层50×50原图）
+var chan_tui_jie_dian: Array = []
+# 本次结算出的可领取数
+var chan_tui_ke_ling_qu: int = 0
+# 当前树上应显示个数（-1表示需刷新）
+var chan_tui_ying: int = -1
 
 # 场景就绪时执行的初始化函数
 func _ready() -> void:
@@ -96,6 +108,14 @@ func _ready() -> void:
 	shu_wu_btn.mouse_entered.connect(func(): shu_wu_btn.modulate = Color(2, 2, 2, 1))
 	# 鼠标移出时恢复虚化效果
 	shu_wu_btn.mouse_exited.connect(func(): shu_wu_btn.modulate = Color(2,2,2,0.1))
+	# 预创建树上蝉蜕节点；进入主城场景时结算一次
+	chuang_jian_chan_tui_jie_dian()
+	jie_suan_chan_tui()
+	shua_xin_chan_tui_xian_shi()
+
+# 每帧只刷新树上蝉蜕显隐（界面打开时隐藏），不做结算、不读存档
+func _process(_delta: float) -> void:
+	shua_xin_chan_tui_xian_shi()
 
 # 输入处理
 func _input(_event: InputEvent) -> void:
@@ -209,6 +229,8 @@ func _on_选关按钮_pressed() -> void:
 		# 显示树屋按钮（虚化效果）
 		shu_wu_btn.visible = true
 		shu_wu_btn.modulate = Color(2,2,2,0.1)
+		# 首次进入迷雾背景：结算一次可领取数
+		jie_suan_chan_tui()
 		# 显示NPC
 		shop.on_npc()
 		QH.on_npc()
@@ -352,6 +374,82 @@ func _on_树屋按钮_pressed() -> void:
 	# 隐藏NPC（商店和强化）
 	shop.off_npc()
 	QH.off_npc()
+
+# 预创建树上蝉蜕节点（外层64×64热区接收点击，内层50×50原图显示，初始隐藏）
+func chuang_jian_chan_tui_jie_dian() -> void:
+	var tu = load("res://全局/图片/时之蝉蜕.png")
+	for wei_zhi in CHAN_TUI_WEI_ZHI:
+		var re_dian = Control.new()
+		re_dian.position = wei_zhi
+		re_dian.size = Vector2(64, 64)
+		re_dian.mouse_filter = Control.MOUSE_FILTER_STOP
+		re_dian.gui_input.connect(func(event): _on_chan_tui_gui_input(event))
+		var xian_shi = TextureRect.new()
+		xian_shi.texture = tu
+		xian_shi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		xian_shi.size = Vector2(50, 50)
+		xian_shi.position = Vector2(7, 7)
+		xian_shi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		re_dian.add_child(xian_shi)
+		re_dian.visible = false
+		add_child(re_dian)
+		chan_tui_jie_dian.append(re_dian)
+
+# 结算可领取数：floor(游玩时间/3600) − 已领取数，最小0
+func jie_suan_chan_tui() -> void:
+	var json = get_node_or_null("/root/游戏存档")
+	if json == null:
+		return
+	var miao = json.get_wan_shua_miao()
+	var ying_de = int(floor(miao / 3600.0))
+	chan_tui_ke_ling_qu = maxi(0, ying_de - json.get_chan_tui_huo_qu())
+	chan_tui_ying = -1
+	shua_xin_chan_tui_xian_shi()
+
+# 当前是否有主城界面打开（界面打开时树上蝉蜕全部隐藏）
+func _you_jie_mian_kai() -> bool:
+	if BB != null and BB.BB_on:
+		return true
+	if shop != null and shop.BB_on:
+		return true
+	if QH != null and QH.QH_on:
+		return true
+	if shu_wu != null and shu_wu.visible:
+		return true
+	if dao_ju_xz != null and dao_ju_xz.visible:
+		return true
+	if xuan_guan != null and xuan_guan.visible:
+		return true
+	if VOL != null and VOL.is_VOL:
+		return true
+	return false
+
+# 按当前应显示个数刷新树上蝉蜕（只在迷雾背景、无界面打开时显示）
+func shua_xin_chan_tui_xian_shi() -> void:
+	var ying = 0
+	if mi_wu and not _you_jie_mian_kai():
+		ying = clampi(chan_tui_ke_ling_qu, 0, CHAN_TUI_XIAN_SHI_SHANG_XIAN)
+	if ying == chan_tui_ying:
+		return
+	chan_tui_ying = ying
+	for i in range(chan_tui_jie_dian.size()):
+		chan_tui_jie_dian[i].visible = i < ying
+
+# 点击树上蝉蜕：领取1个（通用背包持有+1、获取量+1）
+func _on_chan_tui_gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		return
+	if chan_tui_ke_ling_qu <= 0:
+		return
+	var json = get_node_or_null("/root/游戏存档")
+	if json == null:
+		return
+	if not json.chan_tui_ling_qu():
+		return
+	chan_tui_ke_ling_qu -= 1
+	chan_tui_ying = -1
+	shua_xin_chan_tui_xian_shi()
+	提示弹幕.wen_ben(tr("获得【时之蝉蜕】×1"), 0)
 
 # 关卡按钮被按下时进入指定关卡
 func _on_关卡按钮0_pressed() -> void:

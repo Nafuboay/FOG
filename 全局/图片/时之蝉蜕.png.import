@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvsj8nbnrhd82"
-path="res://.godot/imported/出售0.png-cb522da1daecb4dd4228b801b1871602.ctex"
+uid="uid://cdhll86f6rtml"
+path="res://.godot/imported/时之蝉蜕.png-68c000af88da325b3c538796c19cd869.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://全局/图片/出售0.png"
-dest_files=["res://.godot/imported/出售0.png-cb522da1daecb4dd4228b801b1871602.ctex"]
+source_file="res://全局/图片/时之蝉蜕.png"
+dest_files=["res://.godot/imported/时之蝉蜕.png-68c000af88da325b3c538796c19cd869.ctex"]
 
 [params]
 

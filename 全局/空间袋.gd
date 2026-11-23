@@ -20,12 +20,11 @@ func _ready() -> void:
 	BB_png0 = load("res://全局/图片/空间袋0.png")
 	BB_png1 = load("res://全局/图片/空间袋1.png")
 	wen_ben_png = load("res://全局/图片/空间袋文本.png")
-	# 加载出售按钮图片（操作按钮图片）
-	cao_zuo_png0 = load("res://全局/图片/出售0.png")
-	cao_zuo_png1 = load("res://全局/图片/出售1.png")
-	# 加载供奉按钮图片（破损朱雀圣像修复按钮）
-	gong_feng_png0 = load("res://全局/图片/供奉0.png")
-	gong_feng_png1 = load("res://全局/图片/供奉1.png")
+	# 空间袋操作按钮统一使用按钮0/按钮1（中心文字由Label补写）
+	cao_zuo_png0 = load("res://全局/图片/按钮0.png")
+	cao_zuo_png1 = load("res://全局/图片/按钮1.png")
+	gong_feng_png0 = cao_zuo_png0
+	gong_feng_png1 = cao_zuo_png1
 	# 创建背包按钮（空间袋特有）
 	BB_btn = TextureRect.new()
 	BB_btn.texture = BB_png0
@@ -83,10 +82,14 @@ func wu_upd() -> void:
 		return
 	# 读取存档数据
 	var data = json.du_qu(json.id)
-	# 获取背包物品
+	# 槽位背包 + 通用背包中的时之蝉蜕（只读合并，不回写槽位）
 	var wu_pin = data.get("背包", {})
+	var he_bing = wu_pin.duplicate()
+	var chan_n = json.get_chan_tui_chi_you()
+	if chan_n > 0:
+		he_bing["时之蝉蜕"] = chan_n
 	# 显示物品
-	xian_shi_wu_pin(wu_pin)
+	xian_shi_wu_pin(he_bing)
 
 # 显示背包按钮
 func BB_1() -> void:
@@ -189,9 +192,13 @@ func get_cao_zuo_png0() -> Texture2D:
 	return cao_zuo_png0
 func get_cao_zuo_png1() -> Texture2D:
 	return cao_zuo_png1
-# 是否显示操作按钮（主城场景显示；可出售物品显示出售按钮，圣像类显示供奉按钮）
+# 是否显示操作按钮（主城场景显示；时之蝉蜕显示拆解，圣像类显示供奉，其余可出售物品显示出售）
 func yao_xian_shi_cao_zuo_btn(wu_ming: String) -> bool:
-	return is_zhu and (物品信息.shi_fou_ke_chu_shou(wu_ming) or _shi_sheng_xiang(wu_ming))
+	if not is_zhu:
+		return false
+	if wu_ming == "时之蝉蜕":
+		return true
+	return 物品信息.shi_fou_ke_chu_shou(wu_ming) or _shi_sheng_xiang(wu_ming)
 
 # 是否圣像类物品（朱雀/青龙及其破损，显示供奉按钮）
 func _shi_sheng_xiang(wu_ming: String) -> bool:
@@ -199,8 +206,22 @@ func _shi_sheng_xiang(wu_ming: String) -> bool:
 
 # 创建操作按钮（朱雀圣像显示供奉增殖按钮，破损朱雀圣像显示供奉修复按钮，其他物品沿用出售按钮）
 func create_cao_zuo_buttons() -> void:
-	# 当前选中物品不是朱雀圣像或破损朱雀圣像时，沿用父类出售按钮
 	var wu_ming = get_wu_ming(GZ_ing)
+	# 时之蝉蜕：单枚拆解按钮（不可出售）
+	if wu_ming == "时之蝉蜕":
+		var chai = TextureRect.new()
+		chai.texture = cao_zuo_png0
+		chai.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		chai.size = Vector2(64, 64)
+		chai.position = Vector2(96, 192)
+		chai.mouse_entered.connect(func(): if chai != null: chai.texture = cao_zuo_png1)
+		chai.mouse_exited.connect(func(): if chai != null: chai.texture = cao_zuo_png0)
+		chai.gui_input.connect(func(event): cao_zuo_3(event, -3))
+		wu_pin_kuai.add_child(chai)
+		cao_zuo_btn1 = chai
+		chuang_jian_zhong_xin_wen_ben(chai, tr("拆解"), 提示弹幕.get_kai_ti_font())
+		return
+	# 当前选中物品不是朱雀圣像或破损朱雀圣像时，沿用父类出售按钮
 	if not _shi_sheng_xiang(wu_ming):
 		super.create_cao_zuo_buttons()
 		return
@@ -215,6 +236,7 @@ func create_cao_zuo_buttons() -> void:
 	btn.gui_input.connect(func(event): cao_zuo_3(event, -2))
 	wu_pin_kuai.add_child(btn)
 	cao_zuo_btn1 = btn
+	chuang_jian_zhong_xin_wen_ben(btn, tr("供奉"), 提示弹幕.get_kai_ti_font())
 	# 按钮旁显示消耗材料
 	var font_file = 提示弹幕.get_kai_ti_font()
 	var lbl = Label.new()
@@ -230,6 +252,10 @@ func create_cao_zuo_buttons() -> void:
 func get_cao_zuo_texts() -> Array:
 	return [tr(" 一件"), "  10%", tr(" 全部")]
 
+# 出售按钮中心文本（新素材图中心无字）
+func get_cao_zuo_action_text() -> String:
+	return tr("出售")
+
 # 获取出售按钮amount参数（重写基类：1=一件，0=10%，-1=全部）
 func get_cao_zuo_amounts() -> Array:
 	return [1, 0, -1]
@@ -238,6 +264,10 @@ func get_cao_zuo_amounts() -> Array:
 # amount 为操作模式：1=出售一件，0=出售当前数量10%向上取整，-1=出售全部，-2=供奉（朱雀圣像增殖/破损圣像修复）
 func cao_zuo_3(event: InputEvent, amount: int) -> void:
 	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		return
+	# 拆解：消耗1个通用时之蝉蜕，当前槽位获得36个黄金沙漏
+	if amount == -3:
+		chai_jie_chan_tui()
 		return
 	# 供奉：朱雀圣像增殖或破损朱雀圣像修复
 	if amount == -2:
@@ -280,6 +310,37 @@ func cao_zuo_3(event: InputEvent, amount: int) -> void:
 	var S_1 = int(data.get("银币", 0))
 	# 执行批量出售
 	chu_shou_batch(wu_ming, shu_liang, shou_jia, BB, S_1, json, actual)
+
+# 拆解：消耗1个通用时之蝉蜕，当前槽位获得36个黄金沙漏
+func chai_jie_chan_tui() -> void:
+	var json = get_node("/root/游戏存档") if has_node("/root/游戏存档") else null
+	if json == null:
+		return
+	# 先扣通用存档中的时之蝉蜕
+	if not json.chan_tui_chai_jie():
+		提示弹幕.wen_ben(tr("时之蝉蜕不足！"), 0)
+		return
+	# 再写当前槽位背包的黄金沙漏
+	var data = json.du_qu(json.id)
+	var BB = data.get("背包", {})
+	BB["黄金沙漏"] = int(BB.get("黄金沙漏", 0)) + 36
+	data["背包"] = BB
+	if not json.bao_cun(json.id, data):
+		# 槽位写入失败：把扣掉的蝉蜕补回通用存档
+		json.chan_tui_hui_bu()
+		提示弹幕.wen_ben(tr("拆解失败，请重试"), 0)
+		return
+	# 刷新背包显示（会重新读取通用存档并合并蝉蜕）
+	wu_upd()
+	if json.get_chan_tui_chi_you() > 0:
+		if GZ_ing >= 0 and GZ_ing < GZ.size():
+			GZ[GZ_ing].texture = GZ_png2
+	else:
+		GZ_ing = -1
+		for ge in GZ:
+			ge.texture = GZ_png1
+		wu_pin_XX_0()
+	提示弹幕.wen_ben(tr("拆解【时之蝉蜕】×1，获得【黄金沙漏】×36"), 0)
 
 # 供奉：圣像增殖 / 破损圣像修复（朱雀、青龙同一套规则）
 func gong_feng() -> void:

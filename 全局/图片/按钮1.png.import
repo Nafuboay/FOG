@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://55fams5qb5w"
-path="res://.godot/imported/出售1.png-769536519c132761f198973d67f47f98.ctex"
+uid="uid://gecgjftbp5eq"
+path="res://.godot/imported/按钮1.png-437ffc833f28d768c1f78df3414e0cd8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://全局/图片/出售1.png"
-dest_files=["res://.godot/imported/出售1.png-769536519c132761f198973d67f47f98.ctex"]
+source_file="res://全局/图片/按钮1.png"
+dest_files=["res://.godot/imported/按钮1.png-437ffc833f28d768c1f78df3414e0cd8.ctex"]
 
 [params]
 

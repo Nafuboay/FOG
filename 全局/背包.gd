@@ -300,6 +300,7 @@ func create_cao_zuo_buttons() -> void:
 	var y_positions = [192, 288, 384]
 	var text_y_offsets = [212, 308, 404]
 	var btn_vars = ["cao_zuo_btn1", "cao_zuo_btn10", "cao_zuo_btn100"]
+	var action_text = get_cao_zuo_action_text()
 
 	for i in range(3):
 		var btn = TextureRect.new()
@@ -324,6 +325,28 @@ func create_cao_zuo_buttons() -> void:
 				lbl.add_theme_font_override("font", font_file)
 			lbl.position = Vector2(160, text_y_offsets[i])
 			wu_pin_kuai.add_child(lbl)
+		# 新素材按钮图中心无字，在按钮图形中心补写动作名
+		if action_text != "":
+			chuang_jian_zhong_xin_wen_ben(btn, action_text, font_file)
+
+# 在按钮图形中心补写动作文本（不拦截点击）
+func chuang_jian_zhong_xin_wen_ben(btn: TextureRect, wen_ben: String, font_file) -> void:
+	var lbl = Label.new()
+	lbl.text = wen_ben
+	lbl.add_theme_color_override("font_color", Color.BLACK)
+	lbl.add_theme_font_size_override("font_size", 24)
+	if font_file != null:
+		lbl.add_theme_font_override("font", font_file)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.position = btn.position
+	lbl.size = btn.size
+	wu_pin_kuai.add_child(lbl)
+
+# 操作按钮中心动作文本（子类重写：出售/购买）
+func get_cao_zuo_action_text() -> String:
+	return ""
 
 # 操作按钮点击处理
 func cao_zuo_3(_event: InputEvent, _amount: int) -> void:

@@ -382,3 +382,14 @@ A16富豪,,A16 Fortune,A16富豪,A16富豪
 时停%d秒，青龙圣像破损了！,,"Time resumed after %d s. The Azure Dragon Statue broke!",時停%d秒，青龍聖像破損了！,%d秒間停止し、青龍の聖像は壊れた！
 时停，启用时间越长消耗概率越高,,"Time stop; the longer it stays active, the higher the break chance.",時停，啟用時間越長消耗機率越高,時停。有効時間が長いほど消耗確率が高くなる。
 青龙圣像\n这需要修复。,,Azure Dragon Statue\nNeeds repair.,青龍聖像\n這需要修復。,青龍の聖像\n修復が必要。
+出售,,Sell,出售,売却
+购买,,Buy,購買,購入
+拆解,,Dismantle,拆解,分解
+时之蝉蜕,,Cicada Shell of Time,時之蟬蛻,時の蝉の抜け殻
+黄金沙漏,,Golden Hourglass,黃金沙漏,黄金の砂時計
+在线时长\n蕴含时间的奥秘！,,Online Time\nHarbors the mystery of time.,在線時長\n蘊含時間的奧秘！,オンライン時間\n時間の奧秘を秘めている！
+激活成就，拆解,,Unlocks achievement; can be dismantled.,啟動成就，拆解,実績を解除、分解
+时之蝉蜕不足！,,Not enough Cicada Shells of Time!,時之蟬蛻不足！,時の蝉の抜け殻が足りません！
+拆解失败，请重试,,Dismantling failed. Please try again.,拆解失敗，請重試,分解に失敗しました。もう一度お試しください。
+获得【时之蝉蜕】×1,,Gained [Cicada Shell of Time] ×1,獲得【時之蟬蛻】×1,【時の蝉の抜け殻】を1個獲得
+拆解【时之蝉蜕】×1，获得【黄金沙漏】×36,,Dismantled [Cicada Shell of Time] ×1, gained [Golden Hourglass] ×36,拆解【時之蟬蛻】×1，獲得【黃金沙漏】×36,【時の蝉の抜け殻】×1を分解し、【黄金の砂時計】×36を獲得

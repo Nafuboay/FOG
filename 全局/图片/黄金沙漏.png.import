@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nblp5515vlcf"
-path="res://.godot/imported/供奉0.png-e440b229dba75cc6e3f80c280df2d6b2.ctex"
+uid="uid://cacge8bett20d"
+path="res://.godot/imported/黄金沙漏.png-6a9ed93bc42e22e43e6f72a1a8921fec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://全局/图片/供奉0.png"
-dest_files=["res://.godot/imported/供奉0.png-e440b229dba75cc6e3f80c280df2d6b2.ctex"]
+source_file="res://全局/图片/黄金沙漏.png"
+dest_files=["res://.godot/imported/黄金沙漏.png-6a9ed93bc42e22e43e6f72a1a8921fec.ctex"]
 
 [params]
 
