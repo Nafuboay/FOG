@@ -21,6 +21,10 @@ var zhan_dou_ing: bool = false
 var zhan_dou_time: int = 0
 # 战斗场次编号（只用于判断技能协程是否跨战斗，不参与计时/日志）
 var zhan_dou_hui_hua: int = 0
+# 本轮起点时刻（毫秒，zhan_dou_hui 每轮更新；轮内事件按此为 t=0 的绝对时刻落下）
+var lun_kai_shi_msec: int = 0
+# 当前伤害段的目标时刻（轮内秒，受击/涅槃类事件锚定所在段）
+var dang_qian_duan_miao: float = 0.0
 # 战败状态
 var zhan_bai: bool = false
 # 当前战斗的怪物节点
@@ -59,22 +63,27 @@ func _ready() -> void:
 	# 创建死亡处理器（人物/怪物死亡与胜利结算逻辑在死亡处理.gd）
 	si_wang = 死亡处理_SCRIPT.new(guan_qia, self)
 
-# 时停中挂起的等待：时停期间不计入时长，取消后继续走完剩余时间
+# 时停中挂起的等待：按有效战斗时钟结算（目标时刻真实冻结，时停启停边界不再产生补偿误差）
 func shi_ting_deng_dai(t: float) -> void:
 	if t <= 0.0:
 		return
-	var jie_shu: int = Time.get_ticks_msec() + int(t * 1000.0)
+	var jie_shu: int = 关卡基类.you_xiao_msec() + int(t * 1000.0)
 	while is_inside_tree():
-		var xian_zai: int = Time.get_ticks_msec()
-		if xian_zai >= jie_shu:
+		if 关卡基类.you_xiao_msec() >= jie_shu:
 			return
-		var duan: float = min(0.05, float(jie_shu - xian_zai) / 1000.0)
-		var qi: int = Time.get_ticks_msec()
-		await get_tree().create_timer(duan).timeout
+		await get_tree().create_timer(0.02).timeout
 		if not is_inside_tree():
 			return
-		if 关卡基类.shi_ting_ing:
-			jie_shu += Time.get_ticks_msec() - qi
+
+# 等待到本轮的 mu_biao 秒（轮起点由 zhan_dou_hui 更新）：未到就等、已过立即落，时停期间随 shi_ting_deng_dai 顺延
+func lun_deng_dai(mu_biao: float) -> void:
+	var sheng_yu: float = mu_biao - float(关卡基类.you_xiao_msec() - lun_kai_shi_msec) / 1000.0
+	if sheng_yu > 0.0:
+		await shi_ting_deng_dai(sheng_yu)
+
+# 等待到当前伤害段目标时刻加 yan_chi 秒（受击/涅槃类事件锚定所在段的命中时刻）
+func lun_deng_dai_duan(yan_chi: float) -> void:
+	await lun_deng_dai(dang_qian_duan_miao + yan_chi)
 
 # 常规伤害
 # is_zhen_shang=true时使用灰色真伤飘字（荆棘反伤、流血等无视防御的伤害）
@@ -368,7 +377,9 @@ func attack_1() -> void:
 	# 连接人物攻击信号
 	helo.attack_xin_hao.connect(helo_shang_hai_0)
 	# 先记录战斗开始时间并打印（首次攻击信号在play_attack内同步发出，回合开始的生命打印依赖此时间戳）
-	zhan_dou_time = Time.get_ticks_msec()
+	zhan_dou_time = 关卡基类.you_xiao_msec()
+	# 第一轮起点与战斗开始同刻（后续每轮由伤害协程启动时更新，不依赖信号连接顺序）
+	lun_kai_shi_msec = zhan_dou_time
 	# 场次编号递增：技能协程用它判断是否已跨入新战斗（时停不计时，不能借时间戳判定）
 	zhan_dou_hui_hua += 1
 	日志.打印("战斗开始")
@@ -379,15 +390,22 @@ func attack_1() -> void:
 func helo_shang_hai_0() -> void:
 	if guan_qia.helo == null:
 		return
+	# 场次隔离：跨场残留的旧协程在新场次醒来时立即终止
+	var ben_chang: int = zhan_dou_hui_hua
+	# 记录本轮起点（协程启动即更新，不依赖信号连接顺序）
+	lun_kai_shi_msec = 关卡基类.you_xiao_msec()
 	var helo_attack_n: int = guan_qia.helo.attack_n
 	var time_interval: float = 0.2 / helo_attack_n
 	for i in range(helo_attack_n):
-		await shi_ting_deng_dai(time_interval)
+		# 本次伤害段的目标时刻（轮起点起算，0.2秒均分到每段）：卡准绝对时刻落下，不接力等待
+		var duan_mu_biao: float = 0.2 * float(i + 1) / float(helo_attack_n)
+		dang_qian_duan_miao = duan_mu_biao
+		await lun_deng_dai(duan_mu_biao)
 		# 场景已切换/释放中时终止协程
 		if not is_inside_tree():
 			return
-		# 检查战斗是否还在进行
-		if not zhan_dou_ing:
+		# 检查战斗是否还在进行、是否已跨入新场次
+		if not zhan_dou_ing or zhan_dou_hui_hua != ben_chang:
 			return
 		# 计时器启动时检查是否已过撤退回合
 		if che_tui_hui > 0 and helo_hui > che_tui_hui:
@@ -427,9 +445,11 @@ func helo_shang_hai_0() -> void:
 			ji_shu += 1
 		# 应用伤害到怪物（传入本次伤害系数用于打印）
 		helo_shang_hai_1(ji_shu, xi_shu)
-	# 人物攻击循环结束后，立即触发怪物攻击
+	# 人物攻击循环结束后，等至本轮0.2秒再触发怪物攻击（未到就等，已过立即落）
 	if zhan_dou_ing and guai_wu_x >= 0 and guai_wu_y >= 0:
-		guai_wu_shang_hai_0(0)
+		await lun_deng_dai(0.2)
+		if zhan_dou_ing and guai_wu_x >= 0 and guai_wu_y >= 0:
+			guai_wu_shang_hai_0(0)
 
 # 应用人物对怪物的伤害（xi_shu为本次伤害系数，仅用于打印）
 func helo_shang_hai_1(ji_shu: int, xi_shu: float) -> void:
@@ -444,8 +464,8 @@ func helo_shang_hai_1(ji_shu: int, xi_shu: float) -> void:
 	if guan_qia.helo.has_method("zhong_qing_biao_qian"):
 		biao_qian = guan_qia.helo.zhong_qing_biao_qian()
 	# 打印伤害信息
-	var time_1 = (Time.get_ticks_msec() - zhan_dou_time) / 1000.0
-	日志.打印("%.2f秒 英雄造成伤害：%d=%d×%d÷%d÷max(%d÷%d,1)×%s%s"%[time_1,ji_shu,helo_ll,helo_ct,guai_wu_fy,guan_qia.GZ[guai_wu_y][guai_wu_x]["lv"],helo_lv, str(xi_shu), biao_qian])
+	var time_1 = (关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0
+	日志.打印("%.3f秒 英雄造成伤害：%d=%d×%d÷%d÷max(%d÷%d,1)×%s%s"%[time_1,ji_shu,helo_ll,helo_ct,guai_wu_fy,guan_qia.GZ[guai_wu_y][guai_wu_x]["lv"],helo_lv, str(xi_shu), biao_qian])
 	# 使用统一函数处理伤害（包含血条更新和飘字显示）
 	shang_hai(guai_wu_x, guai_wu_y, ji_shu, false)
 	# BOSS受击类技能（猛犸王重甲/蠃虫王硬化/邪花王反伤）
@@ -512,8 +532,8 @@ func guai_wu_shang_hai_1(ji_shu: int) -> void:
 	var guai_wu_lv = GZ[guai_wu_y][guai_wu_x]["lv"]
 	var helo_fy = guan_qia.helo.shu_xing_upd(guan_qia.helo_jc_fy, "fy")
 	var helo_lv = guan_qia.helo_lv
-	var shi_jian = (Time.get_ticks_msec() - zhan_dou_time) / 1000.0
-	日志.打印("%.2f秒 怪物造成伤害：%d=%d×%d÷%d÷max(%d÷%d,1)÷max(%.2f,1)"%[shi_jian,ji_shu,guai_wu_ll,guai_wu_ct,helo_fy,helo_lv,guai_wu_lv,zhan_dou_ming])
+	var shi_jian = (关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0
+	日志.打印("%.3f秒 怪物造成伤害：%d=%d×%d÷%d÷max(%d÷%d,1)÷max(%.2f,1)"%[shi_jian,ji_shu,guai_wu_ll,guai_wu_ct,helo_fy,helo_lv,guai_wu_lv,zhan_dou_ming])
 	# 使用统一函数处理伤害（包含血条更新和飘字显示）
 	shang_hai(0, 0, ji_shu, true)
 	# 受到常规攻击，消耗1个启用中的玄武盾符（流血/荆棘反伤等真伤不经过本函数故不消耗；逻辑在道具使用.gd）
@@ -534,8 +554,8 @@ func guai_wu_shang_hai_1(ji_shu: int) -> void:
 		# 场景已切换/释放中时不再使用恢复符
 		if not is_inside_tree():
 			return
-		# 人物未死亡，延迟0.4秒后尝试使用恢复符
-		await shi_ting_deng_dai(0.4)
+		# 人物未死亡，等至本轮0.6秒尝试使用恢复符（未到就等，已过立即落）
+		await lun_deng_dai(0.6)
 		# 检查战斗是否还在进行中
 		if zhan_dou_ing:
 			guan_qia.guan_ui.dao_ju_yong.hui_fu_fu()
@@ -550,7 +570,7 @@ func che_tui_0() -> void:
 		che_tui_hui = helo_hui
 	# 设置撤退标记
 	che_tui_ing = true
-	日志.打印("%.2f秒 准备撤退" % [(Time.get_ticks_msec() - zhan_dou_time) / 1000.0])
+	日志.打印("%.3f秒 准备撤退" % [(关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0])
 
 # 战斗回合
 func zhan_dou_hui() -> void:
@@ -558,10 +578,10 @@ func zhan_dou_hui() -> void:
 	# 每回合开始后台打印轮次与双方当前生命（怪物取BOSS/怪物主格数据）
 	var GZ = guan_qia.GZ
 	日志.打印("第%d轮" % helo_hui)
-	日志.打印("%.2f秒 英雄当前生命：%d 怪物当前生命：%d" % [(Time.get_ticks_msec() - zhan_dou_time) / 1000.0, guan_qia.helo_hp, GZ[guai_wu_y][guai_wu_x]["hp"]])
+	日志.打印("%.3f秒 英雄当前生命：%d 怪物当前生命：%d" % [(关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0, guan_qia.helo_hp, GZ[guai_wu_y][guai_wu_x]["hp"]])
 	# 判断条件：已点击撤退 且 记录过回合数 且 当前回合等于撤退回合+1
 	if che_tui_ing and che_tui_hui > 0 and helo_hui == che_tui_hui + 1:
-		日志.打印("%.2f秒 开始撤退" % [(Time.get_ticks_msec() - zhan_dou_time) / 1000.0])
+		日志.打印("%.3f秒 开始撤退" % [(关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0])
 		# 开始人物待机计时
 		che_tui_t = 0
 		# 立即让人物进入待机状态
@@ -586,7 +606,7 @@ func zhan_dou_hui() -> void:
 func che_tui_1() -> void:
 	# 撤退成功，隐藏怪物血条
 	xue_tiao_qi.xue_tiao_3.visible = false
-	日志.打印("%.2f秒 撤退成功\n" % [(Time.get_ticks_msec() - zhan_dou_time) / 1000.0])
+	日志.打印("%.3f秒 撤退成功\n" % [(关卡基类.you_xiao_msec() - zhan_dou_time) / 1000.0])
 	# 怪物待机
 	if guai_wu_ing != null and is_instance_valid(guai_wu_ing):
 		var GZ = guan_qia.GZ

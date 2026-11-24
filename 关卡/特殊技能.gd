@@ -78,8 +78,8 @@ func shou_ji_ji_neng(x: int, y: int) -> bool:
 	elif guai_wu_id == "邪花王·荆冠":
 		# 获取BOSS等级作为反伤伤害
 		var fan_shang = GZ[y][x].get("lv", 1)
-		# 延后执行反伤
-		await zhan_dou.shi_ting_deng_dai(0.05)
+		# 等至当前伤害段命中后0.05秒（普通英雄t=0.25、玄戈两段t=0.15/0.25）
+		await zhan_dou.lun_deng_dai_duan(0.05)
 		# 场景已切换/释放中时终止协程
 		if not zhan_dou.is_inside_tree():
 			return false
@@ -90,8 +90,8 @@ func shou_ji_ji_neng(x: int, y: int) -> bool:
 		if guan_qia.helo == null or not is_instance_valid(guan_qia.helo):
 			return false
 		# 打印反伤信息
-		var time_2 = (Time.get_ticks_msec() - zhan_dou.zhan_dou_time) / 1000.0
-		日志.打印("%.2f秒 怪物造成反伤：%d" % [time_2, fan_shang])
+		var time_2 = (关卡基类.you_xiao_msec() - zhan_dou.zhan_dou_time) / 1000.0
+		日志.打印("%.3f秒 怪物造成反伤：%d" % [time_2, fan_shang])
 		# 对人物造成反伤（真伤，使用灰色飘字）
 		zhan_dou.shang_hai(0, 0, fan_shang, true, true)
 		# 检查人物是否被反伤击杀
@@ -118,7 +118,8 @@ func gong_ji_ji_neng(x: int, y: int) -> void:
 func hp_add(x: int, y: int) -> void:
 	# 记录当前战斗场次，防止旧协程跨战斗触发
 	var _session_hui_hua = zhan_dou.zhan_dou_hui_hua
-	await zhan_dou.shi_ting_deng_dai(0.4)
+	# 等至本轮0.6秒回血（反击0.2+0.4的名义合成，按绝对时刻落下）
+	await zhan_dou.lun_deng_dai(0.6)
 	# 场景已切换/释放中时终止协程
 	if not zhan_dou.is_inside_tree():
 		return
@@ -137,7 +138,7 @@ func hp_add(x: int, y: int) -> void:
 	var hui_fu_liang = min(hp_sheng_yu, GZ[y][x]["lv"] * 3)
 	if hui_fu_liang > 0:
 		# 打印恢复信息
-		日志.打印("%.2f秒 怪物恢复生命：%d" % [(Time.get_ticks_msec() - zhan_dou.zhan_dou_time) / 1000.0, hui_fu_liang])
+		日志.打印("%.3f秒 怪物恢复生命：%d" % [(关卡基类.you_xiao_msec() - zhan_dou.zhan_dou_time) / 1000.0, hui_fu_liang])
 		# 恢复怪物生命
 		zhan_dou.hui_fu(x, y, hui_fu_liang, false)
 		# 发出伤害信号刷新面板
@@ -147,7 +148,8 @@ func hp_add(x: int, y: int) -> void:
 func liu_xue() -> void:
 	# 记录当前战斗场次，防止旧协程跨战斗触发
 	var _session_hui_hua = zhan_dou.zhan_dou_hui_hua
-	await zhan_dou.shi_ting_deng_dai(0.6)
+	# 等至本轮0.8秒流血（反击0.2+0.6的名义合成，按绝对时刻落下）
+	await zhan_dou.lun_deng_dai(0.8)
 	# 场景已切换/释放中时终止协程
 	if not zhan_dou.is_inside_tree():
 		return
@@ -172,7 +174,7 @@ func liu_xue() -> void:
 	# 计算流血伤害：3 × 层数
 	var shui_xue_shang_hai = 3 * liu_xue_n
 	# 打印流血信息
-	日志.打印("%.2f秒 怪物造成流血：%d（层数：%d）" % [(Time.get_ticks_msec() - zhan_dou.zhan_dou_time) / 1000.0, shui_xue_shang_hai, liu_xue_n])
+	日志.打印("%.3f秒 怪物造成流血：%d（层数：%d）" % [(关卡基类.you_xiao_msec() - zhan_dou.zhan_dou_time) / 1000.0, shui_xue_shang_hai, liu_xue_n])
 	# 对人物造成流血伤害（真伤，使用灰色飘字）
 	zhan_dou.shang_hai(0, 0, shui_xue_shang_hai, true, true)
 	# 发出伤害信号刷新面板

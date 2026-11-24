@@ -4,6 +4,7 @@ extends 关卡基类
 # 诛邪模式特有变量
 var zx_lv: int = 1  # 诛邪模式下当前关卡的等级
 var zx_monster_name: String = ""  # 诛邪模式下该关的怪物名称
+var chu_shi_xy: Vector2 = Vector2.ZERO  # 英雄初始格（1-based，连刷原地重置用）
 # 每关对应的新怪物名称（与选关面板guai_wu_dong_hua数组顺序一致）
 # 索引0=第1关，索引1=第2关（禁用），以此类推
 const ZX_GUAI_WU_MING = [
@@ -30,6 +31,7 @@ func _ready() -> void:
 		# 英雄初始位置：(2,4)，1-based所以直接设为2和4
 		helo_x = 2
 		helo_y = 4
+		chu_shi_xy = Vector2(helo_x, helo_y)
 		# 清空怪物数量配置
 		guai_wu_n = []
 		# 获取诛邪等级（从场景树获取已有的游戏存档节点）
@@ -52,7 +54,7 @@ func _ready() -> void:
 		du_qu_guan_kia()
 	# 调用基类公共初始化主体（创建容器/各系统模块/网格/人物，与主线共用，不再复制）
 	_guan_qia_chu_shi()
-	# 诛邪模式特殊初始化：显示提示
+	# 诛邪模式特殊初始化：显示提示（连刷原地重置不发生场景载入，只有玩家进关才会走到这里）
 	提示弹幕.wen_ben(tr("诛邪·%d级") % zx_lv, 0)
 	# 刷新所有格子贴图为已翻开（消除迷雾）
 	shu_xing_tie_tu()
@@ -152,6 +154,7 @@ func _zhu_xie_guai_wu() -> void:
 	var monster_y = 3
 	# 标记该格子为怪物，并设置相关属性
 	GZ[monster_y][monster_x]["guai_wu"] = true
+	GZ[monster_y][monster_x]["si_wang"] = false  # 新生成的怪物未死亡（连刷原地重置复用同一格，清除上一轮的死亡标签）
 	GZ[monster_y][monster_x]["guai_wu_id"] = zx_monster_name
 	GZ[monster_y][monster_x]["名字"] = zx_monster_name  # 信息面板读取此字段
 	GZ[monster_y][monster_x]["kong_bai"] = false  # 怪物格不可直接进入
@@ -235,12 +238,36 @@ func _zhu_xie_scale() -> void:
 			# 再设置缩放
 			guai_wu[0].scale = Vector2(bi_li, bi_li)
 
+# 连刷原地重置：清理上一轮怪物、清空已落盘的临时掉落、恢复英雄满血回初始格、重新生成一只本关怪物（不重载场景）
+func _zhu_xie_lian_shua_chong_zhi() -> void:
+	# 清理上一轮怪物：死亡流程已 queue_free，这里清数组引用并兜底释放仍存在的节点
+	for g in guai_wu:
+		if is_instance_valid(g):
+			g.queue_free()
+	guai_wu.clear()
+	guai_wu_xy.clear()
+	# 重新生成一只本关怪物（属性初始化为覆盖式，重复调用无累积）
+	_zhu_xie_guai_wu()
+	# 恢复怪物数量
+	guai_wu_xian = guai_wu_xy.size()
+	guai_wu_zong = guai_wu_xy.size()
+	if guai_wu_lbl != null:
+		guai_wu_lbl.text = tr("怪物数量：%d/%d") % [guai_wu_xian, guai_wu_zong]
+	# 清空关卡临时背包并刷新空间袋：本轮掉落已落盘折算，防止下一轮重复计入
+	BB_ls.clear()
+	get_node("背包").xian_shi_wu_pin(BB_ls)
+	# 英雄满血并瞬移回初始格
+	helo_hp = helo_shp
+	zhan_dou.xue_tiao_qi.xue_tiao_upd_1()
+	helo_move(int(chu_shi_xy.x) - 1, int(chu_shi_xy.y) - 1)
+
 # 胜利界面弹出时：将临时背包掉落物合并写入永久存档（不提升等级）
 # 提前保存是为了防止玩家点「重新挑战」或「返回主城」后掉落物丢失
-func _zx_bao_cun_diao_luo() -> void:
+# 返回是否落盘完成（无临时掉落物视为完成；连刷以返回值决定是否允许重新开始）
+func _zx_bao_cun_diao_luo() -> bool:
 	# 没有临时掉落物时无需保存
 	if BB_ls.is_empty():
-		return
+		return true
 	# 获取存档节点，不存在则创建
 	var json = get_node_or_null("/root/游戏存档")
 	if json == null:
@@ -259,7 +286,7 @@ func _zx_bao_cun_diao_luo() -> void:
 		else:
 			wu_pin[wu_ming] = n
 	data["背包"] = wu_pin
-	json.bao_cun(json.id, data)
+	return json.bao_cun(json.id, data)
 
 # 点击胜利界面「下一关」按钮：提升诛邪等级并重新进入本关下一级
 func _zhu_xie_win() -> void:

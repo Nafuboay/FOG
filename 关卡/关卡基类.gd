@@ -3,6 +3,18 @@ class_name 关卡基类
 extends Node2D
 # 青龙圣像时停状态（唯一状态，由「道具使用.gd」的启用/取消与结算维护）
 static var shi_ting_ing: bool = false
+# 已结束的时停累计时长（毫秒）；进行中的部分由 you_xiao_msec() 实时扣除
+static var ting_shi_lei_ji_msec: int = 0
+# 当前时停的启用时刻（真实时钟毫秒；shi_ting_ing 为 false 时不参与计算）
+static var ting_shi_dang_qian_qi_msec: int = 0
+
+# 有效战斗时钟：真实时钟扣除全部时停时长——轮内事件等待与战斗日志统一按此计时，
+# 时停启用/解除落在等待分段中间也不会产生补偿边界误差
+static func you_xiao_msec() -> int:
+	var now: int = Time.get_ticks_msec()
+	if shi_ting_ing:
+		return now - ting_shi_lei_ji_msec - (now - ting_shi_dang_qian_qi_msec)
+	return now - ting_shi_lei_ji_msec
 # 时停中登记的撤退意图（取消时停后从头执行撤退流程）
 var shi_ting_che_tui_dai: bool = false
 # 时停启用时刻（真实时间毫秒）
@@ -167,6 +179,12 @@ func shi_ting_zhong() -> bool:
 # 时停未结束时场景被销毁（重新挑战/离开关卡/关闭游戏）：放弃本次暂停，不消耗
 func _exit_tree() -> void:
 	shi_ting_ing = false
+	# 离开关卡重置有效战斗时钟基准（跨场景无存续协程；青龙时停离关不结算不扣减）
+	ting_shi_lei_ji_msec = 0
+	ting_shi_dang_qian_qi_msec = 0
+	# 离开关卡（返回主城/切换模式/关闭游戏）时清除连刷状态（连刷原地重置不销毁场景，不会走到这里）
+	if 诛邪连刷.开启中:
+		诛邪连刷.清空()
 
 # 生命周期函数
 func _ready() -> void:

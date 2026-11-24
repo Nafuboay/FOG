@@ -28,6 +28,8 @@ var png1: Texture2D = null  # 人物按钮图片
 # 怪物按钮
 var guai_wu_btn: TextureRect = null
 var png2: Texture2D = null  # 怪物按钮图片
+# 诛邪连刷（仅诛邪模式创建；状态与控件编排都在 诛邪连刷.gd）
+var lian_shua = null
 
 # 获取父节点
 func _ready() -> void:
@@ -210,6 +212,28 @@ func C_again() -> void:
 	dao_ju_upd()
 	# 创建角色按钮
 	C_role_btn()
+	# 创建连刷按钮（仅诛邪模式出现）
+	C_lian_shua()
+
+# 创建诛邪连刷（仅诛邪模式出现）
+func C_lian_shua() -> void:
+	var cur_mode = 0
+	if has_node("/root/数据管理"):
+		cur_mode = get_node("/root/数据管理").mode
+	if cur_mode != 1:
+		return
+	lian_shua = 诛邪连刷.new(guan_qia, self)
+	lian_shua.C_an_niu()
+
+# 连刷停止转发（死亡处理失败停止等调用）
+func lian_shua_ting_zhi(原因: String) -> void:
+	if lian_shua != null:
+		lian_shua.ting_zhi(原因)
+
+# 连刷自动重进转发（诛邪场景就绪后调用）
+func lian_shua_zi_dong() -> void:
+	if lian_shua != null:
+		lian_shua.zi_dong()
 
 # 撤退按钮
 func C_che_tui() -> void:
@@ -395,7 +419,8 @@ func dao_ju_upd() -> void:
 
 # 重新挑战按钮点击事件
 func on_again() -> void:
-	# 重新开始游戏
+	# 手动重新挑战：先停止并清空连刷，再重新开始游戏
+	诛邪连刷.清空()
 	get_tree().reload_current_scene()
 
 # 撤退按钮点击事件
@@ -486,7 +511,10 @@ func _C_sheng_li_jie_mian(xia_yi_guan_callback: Callable, xian_shi_an_niu: bool)
 # 与主线C_sheng_li的区别：不更新主线进度/经验/银币，等级点击按钮后才提升
 func C_zx_sheng_li() -> void:
 	# 先将临时背包掉落物合并写入永久存档（不提升诛邪等级）
-	guan_qia._zx_bao_cun_diao_luo()
+	var luo_pan: bool = guan_qia._zx_bao_cun_diao_luo()
+	# 连刷接管本轮胜利结算（未开启时返回 false，按非连刷结局显示胜利界面）
+	if lian_shua != null and lian_shua.sheng_li(luo_pan):
+		return
 	# 诛邪可无限提升等级，按钮始终显示
 	_C_sheng_li_jie_mian(on_zx_xia_yi_ji, true)
 

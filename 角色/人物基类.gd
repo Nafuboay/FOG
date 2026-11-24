@@ -147,12 +147,12 @@ func che_tui() -> void:
 	elif attack:
 		play_attack()
 
-# 等待 1 秒；时停期间挂起，不推进攻击循环
+# 等待 1 秒；按有效战斗时钟目标时刻结算（帧粒度不累积，时停期间目标时刻真实冻结）
 func _shi_ting_deng_dai_1miao() -> void:
-	var sheng: float = 1.0
-	while sheng > 0.0:
+	var jie_shu: int = 关卡基类.you_xiao_msec() + 1000
+	while is_inside_tree():
+		if 关卡基类.you_xiao_msec() >= jie_shu:
+			return
 		await get_tree().create_timer(0.02).timeout
 		if not is_inside_tree():
 			return
-		if not 关卡基类.shi_ting_ing:
-			sheng -= 0.02

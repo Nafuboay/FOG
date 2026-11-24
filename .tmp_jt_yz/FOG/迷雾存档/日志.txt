@@ -1,3 +1,0 @@
-[2026-11-24 17:34:37] Steam 初始化失败（成就上报不可用，游戏正常运行）：Cannot create IPC pipe to Steam client process.  Steam is probably not running.
-[2026-11-24 17:34:37] 游玩计时：启动，单调时基=663084
-[2026-11-24 17:35:37] 游玩计时：定期落盘，本段 60 秒，本局已落盘 60 秒

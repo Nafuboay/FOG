@@ -135,8 +135,8 @@ func hui_fu_fu() -> void:
 	# 恢复人物血量（复用战斗系统恢复接口：回血+血条刷新+恢复飘字）
 	zhan_dou.hui_fu(0, 0, hui_fu_zhi, true)
 	# 打印恢复信息
-	var shi_jian = (Time.get_ticks_msec() - zhan_dou.zhan_dou_time) / 1000.0
-	日志.打印("%.2f秒 英雄恢复生命：%d" % [shi_jian, hui_fu_zhi])
+	var shi_jian = (关卡基类.you_xiao_msec() - zhan_dou.zhan_dou_time) / 1000.0
+	日志.打印("%.3f秒 英雄恢复生命：%d" % [shi_jian, hui_fu_zhi])
 	# 刷新面板
 	guan_qia.shu_wu_upd.emit()
 	# 刷新道具显示
@@ -286,6 +286,7 @@ func shi_ting_kai_shi() -> void:
 		guan_qia.guan_ui.dao_ju_upd()
 		return
 	关卡基类.shi_ting_ing = true
+	关卡基类.ting_shi_dang_qian_qi_msec = Time.get_ticks_msec()
 	guan_qia.shi_ting_qi_shi = Time.get_ticks_msec()
 	# 定格角色、怪物与 NPC 动画
 	_shi_ting_dong_hua.clear()
@@ -317,9 +318,9 @@ func shi_ting_jie_suan(ti_shi: bool = true) -> void:
 		po_sun = _shi_ting_kou_chu()
 	# 先解除时停，再恢复各时间进程
 	关卡基类.shi_ting_ing = false
+	# 本次时停时长计入有效战斗时钟的扣减累计（轮内事件与日志按有效时钟统一结算）
+	关卡基类.ting_shi_lei_ji_msec += hao_miao
 	if ti_shi:
-		# 补回战斗日志时间，避免恢复后秒数跳变
-		zhan_dou.zhan_dou_time += hao_miao
 		for s in _shi_ting_dong_hua:
 			if is_instance_valid(s):
 				s.play()

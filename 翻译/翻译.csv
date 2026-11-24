@@ -396,3 +396,11 @@ A16富豪,,A16 Fortune,A16富豪,A16富豪
 拆解【时之蝉蜕】×1，获得【黄金沙漏】×36,,Dismantled [Cicada Shell of Time] ×1, gained [Golden Hourglass] ×36,拆解【時之蟬蛻】×1，獲得【黃金沙漏】×36,【時の蝉の抜け殻】×1を分解し、【黄金の砂時計】×36を獲得
 听蝉人,,Cicada Listener,聽蟬人,蝉聴き
 拥有【时之蝉蜕】×%d,,Own the [Cicada Shell of Time] ×%d,擁有【時之蟬蛻】×%d,【時の蝉の抜け殻】×%dを所持
+自动,,Auto,自動,自動
+停止,,Stop,停止,停止
+"已刷%d局，用时%d秒，%.2f秒/局",,"Runs %d, time %d s, %.2f s/run",已刷%d局，用時%d秒，%.2f秒/局,%d局連戦、所要%d秒、%.2f秒/局
+获得售价%d银币的物品，%d银币/秒,,Gained items worth %d silver (%d silver/s),獲得售價%d銀幣的物品，%d銀幣/秒,売値%d銀貨のアイテムを獲得、%d銀貨/秒
+已停止连刷,,Repeat stopped,已停止連刷,連戦を停止しました
+战斗失败，连刷已停止,,Defeated. Repeat stopped.,戰鬥失敗，連刷已停止,敗北したため連戦を停止しました
+掉落保存失败，连刷已停止,,Save failed. Repeat stopped.,掉落保存失敗，連刷已停止,保存に失敗したため連戦を停止しました
+本关暂无可用目标,,No target available.,本關暫無可用目標,戦える敵がいません
