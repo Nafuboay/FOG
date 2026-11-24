@@ -733,5 +733,7 @@ func _on_guai_wu_btn_clicked(event: InputEvent) -> void:
 			if guan_qia.look_guai_wu != null: guan_qia.look_guai_wu.visible = true
 			if guan_qia.kuai_2 != null: guan_qia.kuai_2.visible = true
 		else:
-			提示弹幕.wen_ben("又出BUG了，快去通知虹！", 0)  # 没有找到任何目标时提示
+			# 支线无 NPC 候选且清场时保持静默（主线/诛邪仍提示）
+			if not guan_qia.has_method("_zhi_xian_win"):
+				提示弹幕.wen_ben("又出BUG了，快去通知虹！", 0)  # 没有找到任何目标时提示
 		get_viewport().gui_release_focus()
