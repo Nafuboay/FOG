@@ -22,8 +22,8 @@ var fan_hui: Button = null
 # 返回按钮图片
 var fan_hui_normal: Texture2D = null
 var fan_hui_hover: Texture2D = null
-# 玄戈是否处于锁定状态（历史成就【救世主Ⅰ】0001 不存在时为true）
-var xuan_ge_suo: bool = false
+# 爱丽丝是否处于锁定状态（历史成就【救世主Ⅰ】0001 不存在时为true）
+var ai_li_si_suo: bool = true
 # 秤干戚是否处于锁定状态（历史成就【救世主Ⅱ】0002 不存在时为true）
 var cheng_gan_qi_suo: bool = false
 # 当前选中的模式（默认标准）
@@ -49,12 +49,12 @@ func chu_shi(zhu: Node2D, cun_dang: Node) -> void:
 	var size = host.get_viewport_rect().size
 	var win_x = size.x
 	var win_y = size.y
-	# 设置人物选择按钮位置（1行3列布局）
-	var an_nius_2 = [Alice, xuan_ge, cheng_gan_qi]
+	# 设置人物选择按钮位置（1行3列布局）：从左到右为玄戈、爱丽丝、秤干戚
+	var an_nius_2 = [xuan_ge, Alice, cheng_gan_qi]
 	var hang_shu_2 = 1  # 行数
 	var lie_shu_2 = 3    # 列数
-	var idle = [Alice_idle, xuan_ge_idle, cheng_gan_qi_idle]
-	var helo_ming = ["爱丽丝", "玄戈", "秤干戚"]
+	var idle = [xuan_ge_idle, Alice_idle, cheng_gan_qi_idle]
+	var helo_ming = ["玄戈", "爱丽丝", "秤干戚"]
 	for i in range(an_nius_2.size()):
 		var m = i % lie_shu_2
 		var n = int(i / float(lie_shu_2))
@@ -97,14 +97,14 @@ func she_zhi_mo_shi(mo: int) -> void:
 
 # 点击爱丽丝
 func xuan_ai_li_si() -> void:
+	# 锁定状态下拦截选择，提示解锁条件，不创建存档
+	if ai_li_si_suo:
+		提示弹幕.wen_ben(tr("完成成就【%s】解锁英雄【%s】！") % [tr("救世主Ⅰ"), tr("爱丽丝")], 0)
+		return
 	C_json("爱丽丝")
 
 # 点击玄戈
 func xuan_xuan_ge() -> void:
-	# 锁定状态下拦截选择，提示解锁条件，不创建存档
-	if xuan_ge_suo:
-		提示弹幕.wen_ben(tr("完成成就【%s】解锁英雄【%s】！") % [tr("救世主Ⅰ"), tr("玄戈")], 0)
-		return
 	C_json("玄戈")
 
 # 点击秤干戚
@@ -116,24 +116,24 @@ func xuan_cheng_gan_qi() -> void:
 
 # 爱丽丝按钮悬停
 func ai_li_si_hover() -> void:
+	# 锁定时保持暗淡，不响应悬停高亮
+	if ai_li_si_suo:
+		return
 	Alice.modulate = Color(0.5, 1, 2, 1)
 
 # 爱丽丝按钮离开
 func ai_li_si_exit() -> void:
+	# 锁定时保持暗淡，不恢复亮色
+	if ai_li_si_suo:
+		return
 	Alice.modulate = Color(1, 1, 1, 1)
 
 # 玄戈按钮悬停
 func xuan_ge_hover() -> void:
-	# 锁定时保持暗淡，不响应悬停高亮
-	if xuan_ge_suo:
-		return
 	xuan_ge.modulate = Color(2, 1, 0.5, 1)
 
 # 玄戈按钮离开
 func xuan_ge_exit() -> void:
-	# 锁定时保持暗淡，不恢复亮色
-	if xuan_ge_suo:
-		return
 	xuan_ge.modulate = Color(1, 1, 1, 1)
 
 # 秤干戚按钮悬停
@@ -152,23 +152,23 @@ func cheng_gan_qi_exit() -> void:
 func fan_hui_an_niu() -> void:
 	fan_hui_dian_ji.emit()
 
-# 刷新两名隐藏英雄的解锁状态
+# 刷新两名需解锁英雄的状态（玄戈为初始英雄，恒可用，不参与刷新）
 func upd_suo() -> void:
-	upd_xuan_ge_suo()
+	upd_ai_li_si_suo()
 	upd_cheng_gan_qi_suo()
 
-# 刷新玄戈的解锁状态：历史成就【救世主Ⅰ】（序号0001）不存在时锁定
-func upd_xuan_ge_suo() -> void:
+# 刷新爱丽丝的解锁状态：历史成就【救世主Ⅰ】（序号0001）不存在时锁定
+func upd_ai_li_si_suo() -> void:
 	# 解锁依据由 has_hero_jie_suo 按历史成就实时推导（不迁移、不读当前存档英雄字段）
-	xuan_ge_suo = not json.has_hero_jie_suo("玄戈")
-	if xuan_ge_suo:
+	ai_li_si_suo = not json.has_hero_jie_suo("爱丽丝")
+	if ai_li_si_suo:
 		# 锁定：按钮与待机动画一起暗淡
-		xuan_ge.modulate = Color(0.5, 0.5, 0.5, 1)
-		xuan_ge_idle.modulate = Color(0.5, 0.5, 0.5, 1)
+		Alice.modulate = Color(0.5, 0.5, 0.5, 1)
+		Alice_idle.modulate = Color(0.5, 0.5, 0.5, 1)
 	else:
 		# 已解锁：恢复正常亮度
-		xuan_ge.modulate = Color(1, 1, 1, 1)
-		xuan_ge_idle.modulate = Color(1, 1, 1, 1)
+		Alice.modulate = Color(1, 1, 1, 1)
+		Alice_idle.modulate = Color(1, 1, 1, 1)
 
 # 刷新秤干戚的解锁状态：历史成就【救世主Ⅱ】（序号0002）不存在时锁定
 func upd_cheng_gan_qi_suo() -> void:

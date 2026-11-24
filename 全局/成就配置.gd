@@ -11,7 +11,7 @@ const ACH_DATA: Array = [
 	{
 		"xu_hao": "0001", "ming": "救世主Ⅰ", "tu_biao": "救世主1",
 		"tiao_jian": 1, "zhi": 31, "wu_pin": "", "shu_liang": 0,
-		"miao_shu": "通关主线", "ying_xiong": "玄戈",
+		"miao_shu": "通关主线", "ying_xiong": "爱丽丝",
 	},
 	{
 		"xu_hao": "0002", "ming": "救世主Ⅱ", "tu_biao": "救世主2",

@@ -420,9 +420,9 @@ func has_ach_ty(xu_hao: String) -> bool:
 	return false
 
 # 判断英雄是否已解锁：唯一依据为通用存档历史成就（不做迁移、不新增字段、不缓存）
-# 第一英雄爱丽丝恒为可用；未绑定来源成就或历史成就不可读时一律返回 false
+# 初始英雄玄戈恒为可用；未绑定来源成就或历史成就不可读时一律返回 false
 func has_hero_jie_suo(ying_xiong: String) -> bool:
-	if ying_xiong.is_empty() or ying_xiong == "爱丽丝":
+	if ying_xiong.is_empty() or ying_xiong == "玄戈":
 		return true
 	var lai_yuan: String = 成就配置.lai_yuan_ying_xiong(ying_xiong)
 	if not lai_yuan.is_empty() and has_ach_ty(lai_yuan):
