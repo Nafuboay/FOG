@@ -72,14 +72,14 @@ func look_helo_upd() -> void:
 	var exp_0 = data.get("经验", 0)
 	# 计算升级所需经验和经验占比
 	var exp_pct = ji_suan_exp_pct(exp_0, lv)
-	# 经验显示文本（数字参照战力格式化，百分比与满级MAX不变）
+	# 经验显示文本（数字参照战力格式化，满级显示MAX，其余只显示 当前/所需）
 	var exp_str = ""
 	if exp_pct == 100:
 		exp_str = "MAX"
 	else:
-		# 升到下一级的累计经验需求，显示为 当前/所需(百分比)
+		# 升到下一级的累计经验需求，显示为 当前/所需（不带百分比与括号，避免超宽折行）
 		var exp_need = 游戏存档.get_exp_need(lv + 1)
-		exp_str = "%s/%s(%d%%)" % [ge_shi_zl(exp_0), ge_shi_zl(exp_need), exp_pct]
+		exp_str = "%s/%s" % [ge_shi_zl(exp_0), ge_shi_zl(exp_need)]
 	# 组装显示文本
 	var text = "\n" + tr("【英雄】") + tr(helo_name)
 	text += "\n" + tr("【战力】") + ge_shi_zl(helo_zl)
