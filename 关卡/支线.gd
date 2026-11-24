@@ -32,18 +32,29 @@ func _zhi_xian_bei_zhi() -> void:
 	BOSS_xue_bei = 32.0
 	BOSS_scale = 2.0
 
+# ---- 覆写读取：关卡数据读完后设置 BOSS 主格合法区间 ----
+# 保证 BOSS 外圈 12 格不越界、不压英雄初始 2x2（界面 (1,1)~(2,2)）
+func du_qu_guan_kia() -> void:
+	super()
+	BOSS_zhu_ge_min_x = 3
+	BOSS_zhu_ge_max_x = GZ_x - 3
+	BOSS_zhu_ge_min_y = 3
+	BOSS_zhu_ge_max_y = GZ_y - 3
+
 # ---- 支线覆写：不再生成魔法树，改为由花取代 ----
 func zhang_ai_n(_n: int) -> void:
-	# 支线没有魔法树，直接返回；花在 sheng_cheng_BOSS() 之后按 zhang_ai_n0×4 生成
+	# 支线没有魔法树，直接返回；花在 sheng_cheng_BOSS() 之后按关卡配置生成
 	return
 
-# ---- 支线覆写：先生成 BOSS（与主线/诛邪相同），再生成 4×zhang_ai_n0 朵奇花 ----
+# ---- 支线覆写：先生成 BOSS（与主线/诛邪相同），再生成奇花 ----
 func sheng_cheng_BOSS() -> void:
 	super()
-	# 花贴图由奇花系统管理（load_zi_yuan 时已加载）；无花贴图或无树数量就不生成花
+	# 花贴图由奇花系统管理（load_zi_yuan 时已加载）；无花贴图就不生成花
 	if qi_hua == null or qi_hua.tile_hua.is_empty():
 		return
-	qi_hua.hua_sheng_cheng(zhang_ai_n0)
+	# 每种花数量：关卡可用 hua_n 覆盖，缺省沿用障碍数量
+	var mei_zhong = int(guan_kia.get("hua_n", zhang_ai_n0))
+	qi_hua.hua_sheng_cheng(mei_zhong)
 
 # ---- 支线覆写：收集可用位置时跳过已被花占用的格子 ----
 func guai_wu_n0() -> void:

@@ -84,6 +84,11 @@ const 照明遮罩_SCRIPT = preload("res://关卡/照明遮罩.gd")
 var zhao_ming = null
 # BOSS位置列表，存储主格(x,y)坐标
 var BOSS_xy = []
+# BOSS 主格允许范围（0-based 左上角；-1 表示不限制，按全图随机）
+var BOSS_zhu_ge_min_x: int = -1
+var BOSS_zhu_ge_max_x: int = -1
+var BOSS_zhu_ge_min_y: int = -1
+var BOSS_zhu_ge_max_y: int = -1
 # 战斗系统预加载
 const zhan_dou_0 = preload("res://关卡/战斗系统.gd")
 # 属性加成模块预加载（怪物属性"基础值+总变化量"统一管理，各加成来源独立记贡献）
@@ -479,6 +484,16 @@ func sheng_cheng_BOSS() -> void:
 	# 人物位置（从1开始，转为0开始索引）
 	var helo_x0 = helo_x - 1
 	var helo_y0 = helo_y - 1
+	# 主格允许范围（默认全图；支线覆写为需要 12 格外圈完整的区域）
+	var x_min = 0
+	var x_max = GZ_x - 2
+	var y_min = 0
+	var y_max = GZ_y - 2
+	if BOSS_zhu_ge_min_x >= 0:
+		x_min = BOSS_zhu_ge_min_x
+		x_max = BOSS_zhu_ge_max_x
+		y_min = BOSS_zhu_ge_min_y
+		y_max = BOSS_zhu_ge_max_y
 	# 遍历每种BOSS类型（支持多种BOSS）
 	for i in range(BOSS.size()):
 		# 获取当前BOSS类型名称
@@ -494,8 +509,8 @@ func sheng_cheng_BOSS() -> void:
 			# 尝试最多1000次找到合适位置
 			while not sheng_cheng and try_count < 1000:
 				# 随机选择主格位置（主格为左上角）
-				var x = randi() % (GZ_x - 1)
-				var y = randi() % (GZ_y - 1)
+				var x = randi_range(x_min, x_max)
+				var y = randi_range(y_min, y_max)
 				# 检查主格是否在人物九宫格内
 				if x >= helo_x0 and x <= helo_x0 + 1 and y >= helo_y0 and y <= helo_y0 + 1:
 					try_count += 1

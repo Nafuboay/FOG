@@ -1,0 +1,20 @@
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+SCRIPT ERROR: Compile Error: Identifier not found: 日志
+   at: GDScript::reload (res://关卡/PC输入.gd:437)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://_jt_yz.gd:0)
+ERROR: Failed to load script "res://_jt_yz.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:3041)
+PASS 档位上限为6
+PASS 档位表7项
+PASS 档位数值表
+PASS 默认档为180
+PASS 旧第8档归一为默认180
+SCRIPT ERROR: Invalid access to property or key '镜头跟随速度' on a base object of type 'Dictionary'.
+   at: _initialize (res://_jt_yz.gd:44)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://_jt_yz.gd:44)
+Steam 初始化失败（成就上报不可用，游戏正常运行）：Cannot create IPC pipe to Steam client process.  Steam is probably not running.
+游玩计时：启动，单调时基=663084
+游玩计时：定期落盘，本段 60 秒，本局已落盘 60 秒

@@ -17,11 +17,11 @@ const ZI_YUAN_ZHEN_LV: float = 60.0
 const JING_TOU_SU_DU_MO_REN: int = 3
 # 镜头跟随速度档位索引下限（0档 = 画面不移动）
 const JING_TOU_SU_DU_MIN: int = 0
-# 镜头跟随速度档位索引上限
-const JING_TOU_SU_DU_MAX: int = 7
-# 镜头跟随速度档位数值表（像素/秒，实际速度 = 档位值 × 当前缩放；0档画面不移动）
+# 镜头跟随速度档位索引上限（6档 = ∞像素/秒）
+const JING_TOU_SU_DU_MAX: int = 6
+# 镜头跟随速度档位数值表（像素/秒，实际速度 = 档位值 × 当前缩放；0档画面不移动；末档为INF且数值不可达，语义是当帧直接居中）
 # 设置界面显示与关卡补间共用此表，避免两处各存一份
-const JING_TOU_SU_DU_DANG_WEI: Array = [0, 18, 36, 72, 180, 360, 720, 1800]
+const JING_TOU_SU_DU_DANG_WEI: Array = [0, 36, 72, 180, 360, 720, INF]
 # 余烬滤镜强度设置（百分比，10~60，默认24；1% 一格）
 const YU_JIN_QIANG_DU_MO_REN: int = 24
 const YU_JIN_QIANG_DU_MIN: int = 10
@@ -457,7 +457,7 @@ func set_ji_chu_zhen_lv(zhen_lv: int) -> void:
 	bao_cun_ty(data)
 	ji_chu_zhen_lv_huan_cun = int(data["基础帧率"])
 
-# 获取镜头跟随速度档位索引（0~7；首次调用读存档并缓存，缺失/非法值回落默认档位3）
+# 获取镜头跟随速度档位索引（0~6；首次调用读存档并缓存，缺失/非法值回落默认档位3）
 func get_jing_tou_su_du() -> int:
 	if jing_tou_su_du_huan_cun < 0:
 		var v = du_qu_ty().get("镜头跟随速度", JING_TOU_SU_DU_MO_REN)
@@ -466,10 +466,17 @@ func get_jing_tou_su_du() -> int:
 			dang = int(v)
 		elif v is String and v.is_valid_int():
 			dang = int(v)
-		jing_tou_su_du_huan_cun = clampi(dang, JING_TOU_SU_DU_MIN, JING_TOU_SU_DU_MAX)
+		# 旧存档多出的档位（如第8档 1800像素/秒）直接改成默认档，其余档位原样保留、不做重映射
+		if dang < JING_TOU_SU_DU_MIN or dang > JING_TOU_SU_DU_MAX:
+			print("[镜头跟随速度] 存档档位 %d 越界，已改为默认档 %d" % [dang, JING_TOU_SU_DU_MO_REN])
+			dang = JING_TOU_SU_DU_MO_REN
+			var data = du_qu_ty()
+			data["镜头跟随速度"] = dang
+			bao_cun_ty(data)
+		jing_tou_su_du_huan_cun = dang
 	return jing_tou_su_du_huan_cun
 
-# 保存镜头跟随速度档位索引到通用存档（clamp到0~7后写入，并同步更新缓存）
+# 保存镜头跟随速度档位索引到通用存档（clamp到0~6后写入，并同步更新缓存）
 func set_jing_tou_su_du(dang: int) -> void:
 	var data = du_qu_ty()
 	data["镜头跟随速度"] = clampi(dang, JING_TOU_SU_DU_MIN, JING_TOU_SU_DU_MAX)

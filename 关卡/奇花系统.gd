@@ -50,7 +50,8 @@ func C_hua() -> void:
 		hua.append(hua_row)
 
 # 由支线.gd 覆写的 sheng_cheng_BOSS() 调用
-# 避开人物九宫格、BOSS 2x2、已有花/障碍/怪物格
+# 先铺满每个 BOSS 外圈 12 格，再把剩余花随机放到其他合法格
+# 每种花各 count 朵；避开英雄初始区、BOSS 2x2、已有花、NPC
 func hua_sheng_cheng(count: int) -> void:
 	if count <= 0:
 		return
@@ -58,31 +59,88 @@ func hua_sheng_cheng(count: int) -> void:
 		return
 	var helo_x0 = guan_qia.helo_x - 1
 	var helo_y0 = guan_qia.helo_y - 1
-	for hua_i in range(HUA_MING.size()):
-		var hua_name = HUA_MING[hua_i]
-		for i in range(count):
-			var placed = false
-			var tries = 0
-			while not placed and tries < 1000:
-				tries += 1
-				var x = randi() % guan_qia.GZ_x
-				var y = randi() % guan_qia.GZ_y
-				if x >= helo_x0 and x <= helo_x0 + 1 and y >= helo_y0 and y <= helo_y0 + 1:
+	# 每种花的剩余数量
+	var sheng_yu = []
+	for i in range(HUA_MING.size()):
+		sheng_yu.append(count)
+	var zong_shu = count * HUA_MING.size()
+	var yi_fang = 0
+	# 下一朵优先使用的花种下标（轮流使用，避免外圈整片同色）
+	var xia_biao = 0
+	var wai_quan = []
+	var yi_jian = {}
+	for bxy in guan_qia.BOSS_xy:
+		var bx = int(bxy.x)
+		var by = int(bxy.y)
+		for ny in range(by - 1, by + 3):
+			for nx in range(bx - 1, bx + 3):
+				if nx >= bx and nx <= bx + 1 and ny >= by and ny <= by + 1:
 					continue
-				var GZ1 = guan_qia.GZ[y][x]
-				# 花先于怪物放置（顺序：BOSS→花→怪物），所以只需要避开已有的东西：
-				# BOSS（先放了）、已有花（不能重叠）、NPC（此时还没生成但保险）
-				if GZ1["BOSS"] == true:
+				var jian = Vector2(nx, ny)
+				if yi_jian.has(jian):
 					continue
-				if GZ1.get("hua", false) == true:
-					continue
-				if GZ1.get("NPC", false) == true:
-					continue
-				GZ1["hua"] = true
-				GZ1["hua_id"] = hua_name
-				hua_xy.append(Vector2(x, y))
-				placed = true
+				yi_jian[jian] = true
+				wai_quan.append(jian)
+	for jian in wai_quan:
+		if yi_fang >= zong_shu:
+			break
+		var x = int(jian.x)
+		var y = int(jian.y)
+		if not _ke_yi_fang_hua(x, y, helo_x0, helo_y0):
+			continue
+		var i = _xia_yi_zhong(sheng_yu, xia_biao)
+		if i < 0:
+			break
+		_fang_hua(x, y, i, sheng_yu)
+		xia_biao = (i + 1) % HUA_MING.size()
+		yi_fang += 1
+	if yi_fang < zong_shu:
+		var ke_fang = []
+		for y in range(guan_qia.GZ_y):
+			for x in range(guan_qia.GZ_x):
+				if _ke_yi_fang_hua(x, y, helo_x0, helo_y0):
+					ke_fang.append(Vector2(x, y))
+		ke_fang.shuffle()
+		for jian in ke_fang:
+			if yi_fang >= zong_shu:
 				break
+			var i = _xia_yi_zhong(sheng_yu, xia_biao)
+			if i < 0:
+				break
+			_fang_hua(int(jian.x), int(jian.y), i, sheng_yu)
+			xia_biao = (i + 1) % HUA_MING.size()
+			yi_fang += 1
+
+# 该格是否允许放花（越界/英雄初始区/BOSS 主体/已有花/NPC 均不可）
+func _ke_yi_fang_hua(x: int, y: int, helo_x0: int, helo_y0: int) -> bool:
+	if x < 0 or x >= guan_qia.GZ_x or y < 0 or y >= guan_qia.GZ_y:
+		return false
+	if x >= helo_x0 and x <= helo_x0 + 1 and y >= helo_y0 and y <= helo_y0 + 1:
+		return false
+	var GZ1 = guan_qia.GZ[y][x]
+	if GZ1["BOSS"] == true:
+		return false
+	if GZ1.get("hua", false) == true:
+		return false
+	if GZ1.get("NPC", false) == true:
+		return false
+	return true
+
+# 从 qi_shi 开始轮转，找到下一个还有剩余的花种下标
+func _xia_yi_zhong(sheng_yu: Array, qi_shi: int) -> int:
+	for k in range(HUA_MING.size()):
+		var i = (qi_shi + k) % HUA_MING.size()
+		if sheng_yu[i] > 0:
+			return i
+	return -1
+
+# 在 (x,y) 放一朵指定花种
+func _fang_hua(x: int, y: int, i: int, sheng_yu: Array) -> void:
+	var GZ1 = guan_qia.GZ[y][x]
+	GZ1["hua"] = true
+	GZ1["hua_id"] = HUA_MING[i]
+	hua_xy.append(Vector2(x, y))
+	sheng_yu[i] -= 1
 
 # 计算 (x,y) 位置怪物/BOSS 周围的花香加成
 # is_boss=true：扫 BOSS 占 2x2 的外圈 12 格（4x4 减自身 2x2）

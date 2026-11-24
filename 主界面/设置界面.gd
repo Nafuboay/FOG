@@ -249,7 +249,7 @@ func C_she_zhi_zhen_lv(win_x: float, win_y: float) -> Control:
 	she_zhi_panel.add_child(jie)
 	return jie
 
-# 创建镜头跟随速度子界面：标题 + 说明文字 + 档位数值 + 0~7共8档滑块，按内容定高230
+# 创建镜头跟随速度子界面：标题 + 说明文字 + 档位数值 + 0~6共7档滑块，按内容定高230
 func C_she_zhi_jing_tou(win_x: float, win_y: float) -> Control:
 	var jie = Control.new()
 	var ban_pos := Vector2((win_x - 320) / 2.0, (win_y - 230) / 2.0)
@@ -291,7 +291,7 @@ func C_she_zhi_jing_tou(win_x: float, win_y: float) -> Control:
 	she_zhi_jt_lbl.add_theme_color_override("font_color", Color.BLACK)
 	she_zhi_kai_ti(she_zhi_jt_lbl)
 	jie.add_child(she_zhi_jt_lbl)
-	# 档位滑块（0~7共8档吸附，拖动即写入通用存档）
+	# 档位滑块（0~6共7档吸附，拖动即写入通用存档）
 	she_zhi_jt_slider = HSlider.new()
 	she_zhi_jt_slider.position = ban_pos + Vector2(20, 180)
 	she_zhi_jt_slider.size = Vector2(280, 20)
@@ -363,12 +363,15 @@ func upd_yu_jin_lbl(qiang: int) -> void:
 		return
 	she_zhi_yj_lbl.text = tr("余烬滤镜强度") + "：" + str(qiang) + "%"
 
-# 刷新镜头跟随速度的数值文字（0档显示「不移动」，其余显示档位像素/秒）
+# 刷新镜头跟随速度的数值文字（0档显示「不移动」，末档显示「∞像素/秒」，其余显示档位像素/秒）
 func upd_jing_tou_lbl(dang: int) -> void:
 	if she_zhi_jt_lbl == null or not is_instance_valid(she_zhi_jt_lbl):
 		return
 	if dang <= 0:
 		she_zhi_jt_lbl.text = tr("镜头速度：不移动")
+		return
+	if dang >= 游戏存档.JING_TOU_SU_DU_MAX:
+		she_zhi_jt_lbl.text = tr("镜头速度：∞像素/秒")
 		return
 	she_zhi_jt_lbl.text = tr("镜头速度：%d 像素/秒") % int(游戏存档.JING_TOU_SU_DU_DANG_WEI[dang])
 

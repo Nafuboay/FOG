@@ -519,14 +519,25 @@ func helo_move(x: int, y: int) -> void:
 	# 容器跟随人物移动，保持人物在屏幕中心
 	rong_qi_move_to_center(GZ_z)
 
-# 容器移动到人物居中位置（速度取通用存档「镜头跟随速度」档位，0档=画面完全不移动）
+# 容器移动到人物居中位置（速度取通用存档「镜头跟随速度」档位，0档=画面完全不移动，末档=当帧直接居中）
 func rong_qi_move_to_center(GZ_z: Vector2) -> void:
 	var suo_fang = guan_qia.rong_qi.scale.x
-	# 档位数值（像素/秒），无存档节点时按默认档位兜底
+	# 档位与档位数值（像素/秒），无存档节点时按默认档位兜底
+	var dang: int = 游戏存档.JING_TOU_SU_DU_MO_REN
 	var dang_wei = float(游戏存档.JING_TOU_SU_DU_DANG_WEI[游戏存档.JING_TOU_SU_DU_MO_REN])
 	var json = get_node_or_null("/root/游戏存档")
-	if json != null and json.has_method("get_jing_tou_su_du_zhi"):
+	if json != null and json.has_method("get_jing_tou_su_du"):
+		dang = json.get_jing_tou_su_du()
 		dang_wei = json.get_jing_tou_su_du_zhi()
+	# 末档「∞像素/秒」：当帧直接居中，不参与距离÷速度的时长计算
+	if dang >= 游戏存档.JING_TOU_SU_DU_MAX:
+		if current_tween != null and current_tween.is_valid():
+			current_tween.kill()
+		current_tween = null
+		target_grid_x = -1
+		target_grid_y = -1
+		guan_qia.rong_qi.position = guan_qia.get_viewport_rect().size / 2 - GZ_z * suo_fang
+		return
 	# 实际速度 = 档位值 × 当前缩放（保持原倍率方案，诛邪317%等放大档位同样更快）
 	var speed = dang_wei * suo_fang
 	# 0档：不做补间，同时清理可能残留的动画与目标位置，避免容器卡在中间位置
