@@ -91,6 +91,15 @@ func wu_upd() -> void:
 	# 显示物品
 	xian_shi_wu_pin(he_bing)
 
+# 刷新显示：槽位背包 + 通用背包中的时之蝉蜕（防止操作后通用物品从列表消失）
+func _shua_xin_bao_he_bing(BB: Dictionary, json) -> void:
+	var he_bing = BB.duplicate()
+	var chan_n = json.get_chan_tui_chi_you()
+	if chan_n > 0:
+		he_bing["时之蝉蜕"] = chan_n
+	wu_pin_ing = he_bing
+	xian_shi_wu_pin(he_bing)
+
 # 显示背包按钮
 func BB_1() -> void:
 	BB_btn.visible = true
@@ -412,9 +421,8 @@ func gong_feng_zeng_zhi() -> void:
 	# 保存存档
 	data["背包"] = BB
 	json.bao_cun(json.id, data)
-	# 刷新背包显示
-	wu_pin_ing = BB
-	xian_shi_wu_pin(BB)
+	# 刷新背包显示（合并通用背包，避免时之蝉蜕消失）
+	_shua_xin_bao_he_bing(BB, json)
 	# 显示成功弹幕
 	提示弹幕.wen_ben(_gong_feng_wen_an(wu_ming), 0)
 
@@ -462,9 +470,8 @@ func gong_feng_xiu_fu() -> void:
 	# 保存存档
 	data["背包"] = BB
 	json.bao_cun(json.id, data)
-	# 刷新背包显示
-	wu_pin_ing = BB
-	xian_shi_wu_pin(BB)
+	# 刷新背包显示（合并通用背包，避免时之蝉蜕消失）
+	_shua_xin_bao_he_bing(BB, json)
 	# 显示成功弹幕
 	提示弹幕.wen_ben(_xiu_fu_wen_an(zheng_ming), 0)
 	# 破损圣像已用完时关闭信息面板
@@ -494,9 +501,8 @@ func chu_shou_batch(wu_ming: String, shu_liang: int, shou_jia: int, BB: Dictiona
 	data["背包"] = BB
 	data["银币"] = S_1
 	json.bao_cun(json.id, data)
-	# 更新显示
-	wu_pin_ing = BB
-	xian_shi_wu_pin(BB)
+	# 更新显示（合并通用背包，避免时之蝉蜕消失）
+	_shua_xin_bao_he_bing(BB, json)
 	S_upd()
 	# 显示弹幕提示
 	提示弹幕.wen_ben(tr("出售%sx%d，获得%d银币！") % [tr(wu_ming), actual_amount, total_earn], 0)
