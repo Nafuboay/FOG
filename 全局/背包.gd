@@ -292,13 +292,13 @@ func get_cao_zuo_texts() -> Array:
 func get_cao_zuo_amounts() -> Array:
 	return [1, 10, 100]
 
-# 创建操作按钮（3个，竖向排列）
+# 创建操作按钮（3个，竖向排列，50×50，相邻空隙25px）
 func create_cao_zuo_buttons() -> void:
 	var font_file = 提示弹幕.get_kai_ti_font()
 	var texts = get_cao_zuo_texts()
 	var amounts = get_cao_zuo_amounts()
-	var y_positions = [192, 288, 384]
-	var text_y_offsets = [212, 308, 404]
+	var y_positions = [192, 267, 342]
+	var text_y_offsets = [208, 283, 358]
 	var btn_vars = ["cao_zuo_btn1", "cao_zuo_btn10", "cao_zuo_btn100"]
 	var action_text = get_cao_zuo_action_text()
 
@@ -306,7 +306,7 @@ func create_cao_zuo_buttons() -> void:
 		var btn = TextureRect.new()
 		btn.texture = get_cao_zuo_png0()
 		btn.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		btn.size = Vector2(64, 64)
+		btn.size = Vector2(50, 50)
 		btn.position = Vector2(96, y_positions[i])
 		var amt = amounts[i]
 		btn.mouse_entered.connect(func(): if btn != null: btn.texture = get_cao_zuo_png1())
@@ -320,7 +320,7 @@ func create_cao_zuo_buttons() -> void:
 			var lbl = Label.new()
 			lbl.text = text
 			lbl.add_theme_color_override("font_color", Color.BLACK)
-			lbl.add_theme_font_size_override("font_size", 24)
+			lbl.add_theme_font_size_override("font_size", 18)
 			if font_file != null:
 				lbl.add_theme_font_override("font", font_file)
 			lbl.position = Vector2(160, text_y_offsets[i])
@@ -334,7 +334,7 @@ func chuang_jian_zhong_xin_wen_ben(btn: TextureRect, nei_rong: String, font_file
 	var lbl = Label.new()
 	lbl.text = nei_rong
 	lbl.add_theme_color_override("font_color", Color.BLACK)
-	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_font_size_override("font_size", 18)
 	if font_file != null:
 		lbl.add_theme_font_override("font", font_file)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -221,7 +221,7 @@ func create_cao_zuo_buttons() -> void:
 		var chai = TextureRect.new()
 		chai.texture = cao_zuo_png0
 		chai.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		chai.size = Vector2(64, 64)
+		chai.size = Vector2(50, 50)
 		chai.position = Vector2(96, 192)
 		chai.mouse_entered.connect(func(): if chai != null: chai.texture = cao_zuo_png1)
 		chai.mouse_exited.connect(func(): if chai != null: chai.texture = cao_zuo_png0)
@@ -238,7 +238,7 @@ func create_cao_zuo_buttons() -> void:
 	var btn = TextureRect.new()
 	btn.texture = gong_feng_png0
 	btn.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	btn.size = Vector2(64, 64)
+	btn.size = Vector2(50, 50)
 	btn.position = Vector2(96, 192)
 	btn.mouse_entered.connect(func(): if btn != null: btn.texture = gong_feng_png1)
 	btn.mouse_exited.connect(func(): if btn != null: btn.texture = gong_feng_png0)
@@ -251,10 +251,10 @@ func create_cao_zuo_buttons() -> void:
 	var lbl = Label.new()
 	lbl.text = tr("金条×1")
 	lbl.add_theme_color_override("font_color", Color.BLACK)
-	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_font_size_override("font_size", 18)
 	if font_file != null:
 		lbl.add_theme_font_override("font", font_file)
-	lbl.position = Vector2(160, 212)
+	lbl.position = Vector2(160, 208)
 	wu_pin_kuai.add_child(lbl)
 
 # 获取出售按钮文本（重写基类）
