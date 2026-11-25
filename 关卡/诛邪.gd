@@ -1,6 +1,8 @@
 # 【诛邪模式】关卡逻辑
 # 继承关卡基类，覆盖网格生成和怪物生成等方法
 extends 关卡基类
+# 活动开关脚本（preload 静态调用，不依赖 autoload 节点是否已创建）
+const 活动开关 = preload("res://全局/活动开关.gd")
 # 诛邪模式特有变量
 var zx_lv: int = 1  # 诛邪模式下当前关卡的等级
 var zx_monster_name: String = ""  # 诛邪模式下该关的怪物名称
@@ -41,21 +43,37 @@ func _ready() -> void:
 			json.name = "游戏存档"
 			get_tree().root.add_child(json)
 		json.get_dang_wei()
-		zx_lv = json.get_zx_lv(guan_kia_id + 1)
-		# 诛邪模式生命系数 = 关卡级数，敌我双方生命都乘此系数（人物通过xue变量生效）
-		xue = zx_lv
-		# 从映射表获取该关的新怪物（每关首次解锁的怪物）
-		if guan_kia_id >= 0 and guan_kia_id < ZX_GUAI_WU_MING.size():
-			zx_monster_name = ZX_GUAI_WU_MING[guan_kia_id]
+		# 第二关为当前节日副本（当前=感恩节）：等级固定1，怪物火鸡雕像
+		if guan_kia_id == 1 and 活动开关.是感恩节():
+			zx_lv = 1
+			xue = 1
+			zx_monster_name = "火鸡雕像"
 		else:
-			zx_monster_name = "紫蠃"
+			zx_lv = json.get_zx_lv(guan_kia_id + 1)
+			# 诛邪模式生命系数 = 关卡级数，敌我双方生命都乘此系数（人物通过xue变量生效）
+			xue = zx_lv
+			# 从映射表获取该关的新怪物（每关首次解锁的怪物）
+			if guan_kia_id >= 0 and guan_kia_id < ZX_GUAI_WU_MING.size():
+				zx_monster_name = ZX_GUAI_WU_MING[guan_kia_id]
+			else:
+				zx_monster_name = "紫蠃"
 	else:
 		# 主线模式：正常调用基类方法
 		du_qu_guan_kia()
 	# 调用基类公共初始化主体（创建容器/各系统模块/网格/人物，与主线共用，不再复制）
 	_guan_qia_chu_shi()
+	# 活动副本（感恩节副本）：火鸡雕像 等级/力量/穿透 = 英雄等级；生命、防御保持 1000 不变
+	if is_zx and guan_kia_id == 1 and 活动开关.是感恩节() and guai_wu_xy.size() > 0:
+		var huo_ji_xy = guai_wu_xy[0]
+		var huo_ji = GZ[int(huo_ji_xy.y)][int(huo_ji_xy.x)]
+		huo_ji["lv"] = helo_lv
+		shu_xing.chu_shi_hua(huo_ji, {"shp": huo_ji["shp_base"], "ll": helo_lv, "fy": huo_ji["fy_base"], "ct": helo_lv})
 	# 诛邪模式特殊初始化：显示提示（连刷原地重置不发生场景载入，只有玩家进关才会走到这里）
-	提示弹幕.wen_ben(tr("诛邪·%d级") % zx_lv, 0)
+	# 第二关节日副本提示弹幕显示"感恩节副本"，替代"诛邪·N级"
+	if is_zx and guan_kia_id == 1 and 活动开关.是感恩节():
+		提示弹幕.wen_ben(tr("感恩节副本"), 0)
+	else:
+		提示弹幕.wen_ben(tr("诛邪·%d级") % zx_lv, 0)
 	# 刷新所有格子贴图为已翻开（消除迷雾）
 	shu_xing_tie_tu()
 	# 诛邪模式：地图默认缩放为317%档位
@@ -177,8 +195,15 @@ func _zhu_xie_guai_wu() -> void:
 	# 计算怪物显示位置
 	var GZ_z = GZ_zhong(monster_x, monster_y)
 	var suo_fang = 1.0
-	var pian_yi_x1 = role_pian_yi_x * suo_fang
-	var pian_yi_y1 = role_pian_yi_y * suo_fang
+	var pian_yi_x1
+	var pian_yi_y1
+	if zx_monster_name == "火鸡雕像":
+		# 火鸡雕像：横坐标对齐格子中心，纵坐标向上偏30像素站立在格子上（不套用正常怪物的偏移）
+		pian_yi_x1 = -10
+		pian_yi_y1 = 30
+	else:
+		pian_yi_x1 = role_pian_yi_x * suo_fang
+		pian_yi_y1 = role_pian_yi_y * suo_fang
 	guai_wu1.position = Vector2(GZ_z.x - pian_yi_x1, GZ_z.y - pian_yi_y1)
 	guai_wu1.z_index = (GZ_x - monster_x) + monster_y * GZ_y
 	guai_wu1.scale = Vector2(suo_fang, suo_fang)
@@ -205,7 +230,10 @@ func _zhu_xie_shu() -> void:
 		zhang_ai_xy.append(shu)
 
 # 诛邪模式：按等级比例调整人物和怪物大小
+# 活动副本（感恩节副本）例外：英雄和怪物都保持1倍大小（火鸡雕像1倍=64×64），不按等级差缩放
 func _zhu_xie_scale() -> void:
+	if guan_kia_id == 1 and 活动开关.是感恩节():
+		return
 	# 怪物等级（从网格数据读取）
 	var monster_lv = 1
 	if guai_wu_xy.size() > 0:

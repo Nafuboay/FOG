@@ -542,6 +542,9 @@ func guai_wu_shang_hai_1(ji_shu: int) -> void:
 	guan_qia.shu_wu_upd.emit()
 	# BOSS攻击类技能（葵花王向阳/双狼王流血）
 	ji_neng.gong_ji_ji_neng(guai_wu_x, guai_wu_y)
+	# 怪物自身攻击后技能（火鸡雕像【疯狂】：力量/穿透各+1，无上限）
+	if guai_wu_ing != null and is_instance_valid(guai_wu_ing) and guai_wu_ing.has_method("gong_ji_hou"):
+		guai_wu_ing.gong_ji_hou(guan_qia, guai_wu_x, guai_wu_y)
 	# 检查人物是否死亡
 	if guan_qia.helo_hp <= 0:
 		guan_qia.helo_hp = 0
@@ -575,6 +578,9 @@ func che_tui_0() -> void:
 # 战斗回合
 func zhan_dou_hui() -> void:
 	helo_hui += 1
+	# 怪物撞击攻击动画（火鸡雕像：回合开始与英雄攻击同时触发；其他怪物无此方法不受影响）
+	if guai_wu_ing != null and is_instance_valid(guai_wu_ing) and guai_wu_ing.has_method("gong_ji_qi_dong"):
+		guai_wu_ing.gong_ji_qi_dong()
 	# 每回合开始后台打印轮次与双方当前生命（怪物取BOSS/怪物主格数据）
 	var GZ = guan_qia.GZ
 	日志.打印("第%d轮" % helo_hui)

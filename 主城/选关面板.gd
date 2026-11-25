@@ -1,4 +1,6 @@
 class_name 选关面板 extends Control
+# 活动开关脚本（preload 静态调用，不依赖 autoload 节点是否已创建）
+const 活动开关 = preload("res://全局/活动开关.gd")
 @onready var bg = $背景
 @onready var fan_hui = $返回按钮
 @onready var btn_0 = $关卡按钮0
@@ -67,8 +69,6 @@ var idle: Array[Node] = []
 var chong_zhi_btns: Array[Button] = []
 var guan: int = 30
 var current_mode: int = 0 # 0=主线, 1=诛邪, 2=支线
-# 诛邪模式下禁用的关卡ID列表（第2关为魔法树关，无新怪物）
-const ZX_DISABLED_GUAN: Array[int] = [1]
 # 重置×按钮贴图（与主界面存档删除按钮同款）
 const TEX_CHONG_ZHI_0: Texture2D = preload("res://主界面/图片/×号0.png")
 const TEX_CHONG_ZHI_1: Texture2D = preload("res://主界面/图片/×号1.png")
@@ -90,12 +90,8 @@ func set_mode(mode: int) -> void:
 	current_mode = mode
 	xian_shi()
 
-# 检查关卡在当前模式下是否可进入
-func is_guan_ke_jin(guan_kia_id: int) -> bool:
-	if current_mode == 1:
-		# 诛邪模式：检查关卡是否被禁用
-		if guan_kia_id in ZX_DISABLED_GUAN:
-			return false
+# 检查关卡在当前模式下是否可进入（第二关为节日副本，不在诛邪模式禁用）
+func is_guan_ke_jin(_guan_kia_id: int) -> bool:
 	return true
 
 # 初始化
@@ -231,10 +227,15 @@ func xian_shi() -> void:
 			# 该关当前诛邪等级（供按钮文字和重置×显隐判断共用）
 			var zx_lv_dang_qian = 1
 			if current_mode == 1:
-				# 诛邪模式：读取该关存档中的当前级别（get_zx_lv参数为1-based关卡ID）
-				if json != null:
-					zx_lv_dang_qian = json.get_zx_lv(i + 1)
-				btn[i].text = tr("诛邪·%d级") % zx_lv_dang_qian + "\n\n\n\n\n\n\n"
+				# 诛邪模式：第二关为当前节日副本（当前=感恩节副本）
+				if i == 1 and 活动开关.是感恩节():
+					btn[i].text = tr("感恩节副本") + "\n\n\n\n\n\n\n"
+					zx_lv_dang_qian = 1
+				else:
+					# 诛邪模式：读取该关存档中的当前级别（get_zx_lv参数为1-based关卡ID）
+					if json != null:
+						zx_lv_dang_qian = json.get_zx_lv(i + 1)
+					btn[i].text = tr("诛邪·%d级") % zx_lv_dang_qian + "\n\n\n\n\n\n\n"
 			elif current_mode == 2:
 				# 支线模式
 				btn[i].text = tr("支线·%d关") % (i + 1) + "\n\n\n\n\n\n\n"
@@ -245,12 +246,8 @@ func xian_shi() -> void:
 			var ke_jin = true
 			var guan_num = i + 1  # 关卡编号（1~30）
 			if current_mode == 1:
-				# 诛邪模式
-				# 第2关禁用（魔法树关，无新怪物）
-				if guan_num == 2:
-					ke_jin = false
-				# 诛邪比主线少一关：主线n关通过，诛邪最多能打到n-1关
-				elif guan_num >= stg:
+				# 诛邪模式：跟其他诛邪一样按主线进度解锁（第二关为节日副本，无特殊禁用）
+				if guan_num >= stg:
 					ke_jin = false
 			elif current_mode == 2:
 				# 支线模式：主线30关全通（进度≥31）后开放「支线·1关」，支线·n关需进度≥30+n
@@ -267,9 +264,14 @@ func xian_shi() -> void:
 			if idle[i] is Sprite2D and guai_wu_tu_pian[i] != null:
 				var s = idle[i] as Sprite2D
 				s.position = Vector2(x+64,y+64)
+				s.scale = Vector2(1.0, 1.0)
 				# 支线模式第2关预览图改为四种奇花（其他模式保持原图）
 				if current_mode == 2 and i == 1:
 					s.texture = load("res://关卡/草地/四种奇花.png")
+				# 诛邪模式第二关为当前节日副本（当前=感恩节），预览图标为火鸡雕像（128×128缩放到64×64）
+				elif current_mode == 1 and i == 1 and 活动开关.是感恩节():
+					s.texture = load("res://关卡/草地/火鸡雕像.png")
+					s.scale = Vector2(64.0/128.0, 64.0/128.0)
 				else:
 					s.texture = guai_wu_tu_pian[i]
 				s.visible = true

@@ -119,7 +119,11 @@ func C_guan_kia_lbl() -> void:
 		cur_mode = get_node("/root/数据管理").mode
 	var zx_lv = guan_qia.get("zx_lv")
 	if cur_mode == 1 and zx_lv != null:
-		guan_qia.guan_kia_lbl.text = tr("诛邪·%d级") % int(zx_lv)
+		# 活动关（第二关）标签
+		if guan_qia.guan_kia_id == 1:
+			guan_qia.guan_kia_lbl.text = tr("感恩节副本")
+		else:
+			guan_qia.guan_kia_lbl.text = tr("诛邪·%d级") % int(zx_lv)
 	elif cur_mode == 2:
 		guan_qia.guan_kia_lbl.text = tr("支线·%d关") % (guan_qia.guan_kia_id + 1)
 	else:
@@ -221,6 +225,9 @@ func C_lian_shua() -> void:
 	if has_node("/root/数据管理"):
 		cur_mode = get_node("/root/数据管理").mode
 	if cur_mode != 1:
+		return
+	# 活动关（第二关）隐藏连刷按钮，不启用连刷
+	if guan_qia.guan_kia_id == 1:
 		return
 	lian_shua = 诛邪连刷.new(guan_qia, self)
 	lian_shua.C_an_niu()
@@ -515,8 +522,9 @@ func C_zx_sheng_li() -> void:
 	# 连刷接管本轮胜利结算（未开启时返回 false，按非连刷结局显示胜利界面）
 	if lian_shua != null and lian_shua.sheng_li(luo_pan):
 		return
-	# 诛邪可无限提升等级，按钮始终显示
-	_C_sheng_li_jie_mian(on_zx_xia_yi_ji, true)
+	# 活动关（第二关）不显示下一关按钮；其他诛邪关显示
+	var xian_shi_an_niu: bool = guan_qia.guan_kia_id != 1
+	_C_sheng_li_jie_mian(on_zx_xia_yi_ji, xian_shi_an_niu)
 
 # 诛邪模式下一关按钮点击事件：提升等级并重新进入本关下一级
 func on_zx_xia_yi_ji() -> void:

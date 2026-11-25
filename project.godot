@@ -26,6 +26,7 @@ Danmaku="*res://全局/提示弹幕.gd"
 "Steam管理"="*res://全局/Steam管理.gd"
 "排版工具"="*res://全局/排版工具.gd"
 "游玩计时"="*res://全局/游玩计时.gd"
+活动开关="*res://全局/活动开关.gd"
 
 [display]
 

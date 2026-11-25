@@ -1,5 +1,7 @@
 # 主城场景
 extends Node2D
+# 活动开关脚本（preload 静态调用，不依赖 autoload 节点是否已创建）
+const 活动开关 = preload("res://全局/活动开关.gd")
 # 游戏背景节点引用
 @onready var xuan_guan = $选关面板
 # 选关按钮节点引用
@@ -529,11 +531,8 @@ func jin_ru_guan_kia(guan_kia_id: int) -> void:
 		cur_mode = get_node("/root/数据管理").mode
 	# 诛邪模式下检查关卡
 	if cur_mode == 1:
-		# 第2关禁用（魔法树关）
-		if guan_num == 2:
-			提示弹幕.wen_ben("本关未开放！", 1)
-			return
-		# 诛邪模式：主线n关通过，诛邪最多能打到n-1关
+		# 诛邪模式：跟其他诛邪一样按主线进度解锁（第二关为节日副本，无特殊禁用）
+		# 主线n关通过，诛邪最多能打到n-1关
 		if guan_num >= stg:
 			提示弹幕.wen_ben("本关未开放！", 1)
 			return

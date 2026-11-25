@@ -93,7 +93,8 @@ const guai_wu_miao_shu = {
 	"野猪王·冕笑":{"物品":"野猪王牙","倍率":0.01944,"特殊":"【热血】场上怪物越多生命越高"},
 	"蠃虫王·犄眦":{"物品":"魔王核","倍率":0.03456,"特殊":"【硬化】受击防御增加"},
 	"双狼王·睚狈":{"物品":"狼王尾","倍率":0.03645,"特殊":"【流血】攻击造成流血，可叠加"},
-	"猛犸王·犽翡":{"物品":"绿象牙","倍率":0.1,"特殊":"【重甲】增加防御，受击减少"}
+	"猛犸王·犽翡":{"物品":"绿象牙","倍率":0.1,"特殊":"【重甲】增加防御，受击减少"},
+	"火鸡雕像":{"特殊":"【疯狂】越发暴躁，终击溃一切"}
 }
 
 # 是否诛邪模式（诛邪关卡有zx_lv变量，主线/支线没有）
@@ -118,12 +119,17 @@ static func diao_luo_miao_shu(guan_qia, guai_wu_ming: String, is_boss: bool, lv:
 	var miao = guai_wu_miao_shu.get(guai_wu_ming)
 	if miao == null:
 		return ""
-	# 当前模式的判定次数倍率
-	var bei = diao_luo_ci_shu(guan_qia, is_boss, lv)
-	# 第一行：特殊技能（有才显示）；第二行：主掉落期望；第三行：彩虹掉率（固定0.01%）
+	# 第一行：特殊技能（有才显示）
 	var text = ""
 	if miao.has("特殊"):
 		text = TranslationServer.translate(miao["特殊"])
+	# 无掉落物（如活动副本火鸡雕像）：只显示技能描述，不显示掉落期望/掉率
+	if not miao.has("物品"):
+		return text
+	# 当前模式的判定次数倍率
+	var bei = diao_luo_ci_shu(guan_qia, is_boss, lv)
+	# 第二行：主掉落期望；第三行：彩虹掉率（固定0.01%）
+	if text != "":
 		text += TranslationServer.translate("\n%s掉落期望%s") % [TranslationServer.translate(miao["物品"]), ge_shi_diao_lv(miao["倍率"] * bei)]
 	else:
 		text = TranslationServer.translate("%s掉落期望%s") % [TranslationServer.translate(miao["物品"]), ge_shi_diao_lv(miao["倍率"] * bei)]

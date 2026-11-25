@@ -1,5 +1,7 @@
 # 关卡信息数据
 class_name 关卡数据 extends Node
+# 活动开关（preload 静态调用）
+const 活动开关 = preload("res://全局/活动开关.gd")
 
 const guan_qia = [
 	{"id":"1","x":9,"y":8,"guai_wu":["紫蠃"],"guai_wu_n":[9],"zhang_ai_n":0},
@@ -100,6 +102,7 @@ const guai_wu_tscn = {
 	"双狼王·睚狈": "res://角色/怪物/55双狼王·睚狈/双狼王.tscn",
 	"猛犸": "res://角色/怪物/61猛犸/猛犸.tscn",
 	"猛犸王·犽翡": "res://角色/怪物/62猛犸王·犽翡/猛犸王.tscn",
+	"火鸡雕像": "res://角色/怪物/火鸡雕像/火鸡雕像.tscn"
 }
 
 const npc_tscn = {
@@ -124,8 +127,10 @@ static func get_npc_tscn(ming_cheng: String) -> String:
 # 加载地图资源图片，返回字典包含所有纹理
 static func load_zi_yuan(guan_kia_id: int = 0) -> Dictionary:
 	var zi_yuan = {}
-	# 判断使用草地还是紫地资源
-	var di_xing = "草地" if guan_kia_id < 23 else "紫地"
+	# 判断使用草地还是紫地资源（活动副本第二关固定用紫地）
+	var di_xing = "草地"
+	if guan_kia_id >= 23 or (guan_kia_id == 1 and 活动开关.是感恩节()):
+		di_xing = "紫地"
 	zi_yuan["tile_fan_kai"] = load("res://关卡/" + di_xing + "/0.png")
 	zi_yuan["tile_shu_zi"] = [
 		load("res://关卡/" + di_xing + "/1.png"),
